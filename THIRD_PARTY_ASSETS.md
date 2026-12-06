@@ -20,21 +20,21 @@ Foto contoh lokal dari Unsplash tetap dipakai pada katalog, studio, detail, dan 
 ## Model manusia dan pakaian
 
 - Sumber: [HumanForge / MakeHuman](https://github.com/abdulrehman043/humanforge), commit `2226df1f50a04c5a8e1c02ea33780d28337dfbb1`.
-- Runtime: **MIT**, salinan di `public/licenses/humanforge-MIT.txt`; kode di-vendor pada `src/vendor/humanforge`. Perubahan disposal dicatat pada NOTICE.md.
-- Aset: **CC0 1.0**, seperti dinyatakan pada [LICENSE.ASSETS.md sumber](https://github.com/abdulrehman043/humanforge/blob/2226df1f50a04c5a8e1c02ea33780d28337dfbb1/LICENSE.ASSETS.md). Salinan lengkap ada pada `public/licenses/humanforge-assets-CC0.md`.
+- Runtime: **MIT**, salinan di `static/licenses/humanforge-MIT.txt`; kode di-vendor pada `src/vendor/humanforge`. Perubahan disposal dicatat pada NOTICE.md.
+- Aset: **CC0 1.0**, seperti dinyatakan pada [LICENSE.ASSETS.md sumber](https://github.com/abdulrehman043/humanforge/blob/2226df1f50a04c5a8e1c02ea33780d28337dfbb1/LICENSE.ASSETS.md). Salinan lengkap ada pada `static/licenses/humanforge-assets-CC0.md`.
 - [Penjelasan lisensi grafis MakeHuman](https://static.makehumancommunity.org/about/license.html).
 
 `public/human` memuat body, morph targets, rig, kulit young male/female (Asian, African, Caucasian), mata brownlight, brows/lashes, teeth/tongue, rambut Short tousled dan Long sleek, sumber casual outfits, serta shoes02. Kredit pembuat rambut komunitas culturalibre dan asal setiap aset dipertahankan dalam LICENSE.ASSETS.md.
 
 Pakaian dipisahkan dari outfit sumber menggunakan `scripts/prepare-human-garments.py`. UV, skin weights, dan referensi fitting dipertahankan agar mengikuti perubahan tubuh. Shader menerapkan warna/tekstur kain dan grafis kaos yang diambil dari foto contoh lokal. Dasi dan detail hardware/lapel dibuat secara prosedural. Bentuk pakaian merupakan pendekatan referensi foto, belum scan produk.
 
-Komponen hood diturunkan dari `output/clothing_hoodie.glb` milik [CharacterCreator](https://github.com/kblood/CharacterCreator/tree/852e48f316b90a0937234886630e4fb4cdfd1f78), commit `852e48f316b90a0937234886630e4fb4cdfd1f78`. Aset GLB hasil generasi dinyatakan **CC0-1.0** pada [LICENSE-NOTES.md sumber](https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md), disalin utuh di `public/licenses/charactercreator-assets.md`. Tidak ada kode GPL CharacterCreator yang digunakan. Script fitting ditulis lokal, hasilnya `public/human/proxies/clothes-lmor_hood.glb.gz`.
+Komponen hood diturunkan dari `output/clothing_hoodie.glb` milik [CharacterCreator](https://github.com/kblood/CharacterCreator/tree/852e48f316b90a0937234886630e4fb4cdfd1f78), commit `852e48f316b90a0937234886630e4fb4cdfd1f78`. Aset GLB hasil generasi dinyatakan **CC0-1.0** pada [LICENSE-NOTES.md sumber](https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md), disalin utuh di `static/licenses/charactercreator-assets.md`. Tidak ada kode GPL CharacterCreator yang digunakan. Script fitting ditulis lokal, hasilnya `public/human/proxies/clothes-lmor_hood.glb.gz`.
 
 ## Font dan runtime
 
 - Manrope dan Space Grotesk melalui Fontsource: SIL Open Font License.
-- Lucide: ISC. Three.js, React, React DOM, React Router, dan fflate: lisensi masing-masing disertakan di `public/licenses/`.
-- Lenis: MIT, salinan di `public/licenses/lenis.txt`.
-- GSAP dan ScrollTrigger: [GSAP Standard License](https://gsap.com/standard-license); notice di `public/licenses/gsap.txt`.
+- Lucide: ISC. Three.js, React, React DOM, React Router, dan fflate: lisensi masing-masing disertakan di `static/licenses/`.
+- Lenis: MIT, salinan di `static/licenses/lenis.txt`.
+- GSAP dan ScrollTrigger: [GSAP Standard License](https://gsap.com/standard-license); notice di `static/licenses/gsap.txt`.
 
 Simbol L’MOR berasal dari gambar yang diberikan pemilik proyek. Siluetnya ditelusuri menjadi `public/brand/lmor-symbol.svg`; bentuk yang sama dipakai untuk favicon serta ekstrusi logo 3D. Layout, integrasi kontrol, pemetaan produk, styling wajah, pose, detail pakaian, dan choreography scroll dibuat untuk proyek ini. Konsep panggung scroll terinspirasi [Igloo Inc.](https://www.igloo.inc/); tidak memakai kode, logo, atau aset visual Igloo.

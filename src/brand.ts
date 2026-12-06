@@ -1,1 +1,1 @@
-export const brandSymbolUrl = `${import.meta.env.BASE_URL}brand/lmor-symbol.svg`
+export const brandSymbolUrl = `/brand/lmor-symbol.svg`

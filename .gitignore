@@ -11,3 +11,8 @@ test-results
 /outputs/*/source/
 /outputs/*/*preview.png
 /outputs/*/*.inspect.ndjson
+
+/.next/
+/out/
+next-env.d.ts
+/outputs/lmor-seo-tambahan/*.csv

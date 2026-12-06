@@ -13,7 +13,7 @@ let fabricBump: THREE.Texture | undefined
 let teePrint: THREE.Texture | undefined
 export function humanPackage() {
   if (!packagePromise) {
-    packagePromise = loadHumanPackage(`${import.meta.env.BASE_URL}human`, {
+    packagePromise = loadHumanPackage(`/human`, {
       fetch: async (url) => {
         const response = await fetch(url)
         if (!response.ok)
@@ -23,12 +23,12 @@ export function humanPackage() {
     })
       .then(async (pkg) => {
         fabricBump = await new THREE.TextureLoader().loadAsync(
-          `${import.meta.env.BASE_URL}human/textures/fabric-cotton.webp`,
+          `/human/textures/fabric-cotton.webp`,
         )
         fabricBump.wrapS = fabricBump.wrapT = THREE.RepeatWrapping
         fabricBump.repeat.set(28, 28)
         const photograph = await new THREE.TextureLoader().loadAsync(
-          `${import.meta.env.BASE_URL}images/tee-washed.jpg`,
+          `/images/tee-washed.jpg`,
         )
         const canvas = document.createElement('canvas')
         canvas.width = 128

@@ -185,21 +185,25 @@ type Store = {
 const Context = createContext<Store | null>(null)
 export function StoreProvider({ children }: { children: ReactNode }) {
   useLocale()
-  const [state, setState] = useState<Persisted>(() => {
+  const [state, setState] = useState<Persisted>(initial)
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
     try {
-      return readState(localStorage.getItem(STORAGE_KEY))
+      setState(readState(localStorage.getItem(STORAGE_KEY)))
     } catch {
-      return initial
+      /* Private browsing can disable persistent storage. */
     }
-  })
+    setLoaded(true)
+  }, [])
   const [message, setMessage] = useState('')
   useEffect(() => {
+    if (!loaded) return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     } catch {
       /* Private browsing can disable persistent storage. */
     }
-  }, [state])
+  }, [state, loaded])
   useEffect(() => {
     if (message) {
       const timer = setTimeout(() => setMessage(''), 3200)

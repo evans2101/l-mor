@@ -17,14 +17,14 @@ function savedLocale(): Locale {
     return 'id'
   }
 }
-let locale = savedLocale()
+let locale: Locale = 'id'
 export const getLocale = () => locale
 export const getDictionary = () => dictionaries[locale]
 function applyDocumentLanguage() {
   if (typeof document !== 'undefined')
     document.documentElement.lang = getDictionary().htmlLang
 }
-applyDocumentLanguage()
+export const loadSavedLocale = () => setLocale(savedLocale())
 export function setLocale(next: Locale) {
   if (!isLocale(next) || locale === next) return
   locale = next

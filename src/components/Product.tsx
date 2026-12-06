@@ -1,178 +1,92 @@
-import { useLocale, translateNode as tn, translateText as tt } from '../i18n'
+'use client'
+
+import { money } from '../price'
 import { useState } from 'react'
-import { Check, Heart, Plus, ShoppingBag, ScanLine } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
-import {
-  imageUrl,
-  money,
-  sizes,
-  type Product,
-  type Selection,
-  type Size,
-} from '../data'
+import { ArrowRight, Heart, Plus, ShoppingBag } from 'lucide-react'
+import Link from 'next/link'
+import { imageUrl, products, sizes, type Product, type Size } from '../data'
+import { translateText as t, useLocale } from '../i18n'
 import { useStore } from '../state'
 import Dialog from './Dialog'
-export function Swatches({
-  product,
-  selected,
-  onChange,
-}: {
-  product: Product
-  selected: number
-  onChange: (n: number) => void
-}) {
-  useLocale()
+
+function SaveButton({ product }: { product: Product }) {
+  const { state, favorite } = useStore()
+  const saved = state.favorites.includes(product.id)
+  const label = saved
+    ? `Hapus ${product.name} dari favorit`
+    : `Simpan ${product.name} ke favorit`
   return (
-    <div
-      className="swatches"
-      role="group"
-      aria-label={tt(`Warna ${product.name}`)}
+    <button
+      type="button"
+      className="favorite-btn icon-btn"
+      aria-pressed={saved}
+      aria-label={t(label)}
+      onClick={() => favorite(product.id)}
     >
-      {tn(
-        product.colors.map((color, i) => (
-          <button
-            key={color.name}
-            className={`swatch ${selected === i ? 'selected' : ''}`}
-            style={
-              {
-                '--swatch': color.hex,
-              } as React.CSSProperties
-            }
-            aria-label={tt(color.name)}
-            aria-pressed={selected === i}
-            title={tt(color.name)}
-            onClick={() => onChange(i)}
-          >
-            {tn(
-              selected === i && (
-                <Check
-                  size={12}
-                  style={{
-                    color:
-                      i === 0 && color.hex === '#f1eddf'
-                        ? '#292b25'
-                        : undefined,
-                  }}
-                />
-              ),
-            )}
-          </button>
-        )),
-      )}
-    </div>
+      <Heart size={17} fill={saved ? 'currentColor' : 'none'} />
+    </button>
   )
 }
+
 export function ProductCard({
   product,
   onOpen,
-  onSelect,
-  selected = false,
-  compact = false,
 }: {
   product: Product
-  onOpen: (p: Product) => void
-  onSelect?: (p: Product) => void
-  selected?: boolean
-  compact?: boolean
+  onOpen?: (product: Product) => void
 }) {
   useLocale()
-  const { state, favorite } = useStore(),
-    saved = state.favorites.includes(product.id)
+  const url = `/product/${product.id}`
   return (
-    <article
-      className={`product-card ${compact ? 'compact' : ''} ${selected ? 'is-selected' : ''}`}
-    >
+    <article className="product-card">
       <div className="product-visual">
-        <button
-          className="product-image-btn"
-          onClick={() => (onSelect ? onSelect(product) : onOpen(product))}
-          aria-label={tt(`${onSelect ? 'Pakai' : 'Lihat'} ${product.name}`)}
-        >
+        <Link className="product-image-btn" href={url}>
           <img
             src={imageUrl(product)}
-            alt={tt(product.name)}
+            alt={t(product.name)}
+            width="660"
+            height="792"
             loading="lazy"
-            width="760"
-            height="900"
+            decoding="async"
           />
-          {tn(
-            selected && (
-              <span className="selected-label">
-                <Check size={12} />
-                {tn(' DIPAKAI')}
-              </span>
-            ),
-          )}
-        </button>
-        {tn(
-          product.badge && !selected && (
-            <span
-              className={`product-badge ${product.badge === 'NEW' ? 'lime' : ''}`}
-            >
-              {tn(product.badge)}
-            </span>
-          ),
+        </Link>
+        {product.badge === 'NEW' && (
+          <span className="product-badge">{t('Terbaru')}</span>
         )}
-        <button
-          className={`favorite-btn ${saved ? 'saved' : ''}`}
-          aria-label={tt(
-            `${saved ? 'Hapus' : 'Simpan'} ${product.name} ${saved ? 'dari' : 'ke'} favorit`,
-          )}
-          aria-pressed={saved}
-          onClick={() => favorite(product.id)}
-        >
-          <Heart size={16} fill={saved ? 'currentColor' : 'none'} />
-        </button>
-        {tn(
-          !compact && (
-            <button className="quick-view" onClick={() => onOpen(product)}>
-              <Plus size={15} />
-              {tn(' Lihat detail')}
-            </button>
-          ),
+        <SaveButton product={product} />
+        {onOpen && (
+          <button
+            className="quick-view icon-btn"
+            aria-label={t('Lihat detail')}
+            title={t('Lihat detail')}
+            onClick={() => onOpen(product)}
+          >
+            <Plus size={18} />
+          </button>
         )}
       </div>
+      <div className="product-caption">
+        <h3>
+          <Link href={url}>{t(product.name)}</Link>
+        </h3>
+        <span>{money(product.price)}</span>
+      </div>
       <div className="product-meta">
-        <span>{tn(product.fit)}</span>
+        <span>{t(product.fit)}</span>
         <div
           className="mini-swatches"
           role="img"
-          aria-label={tt(`${product.colors.length} pilihan warna`)}
+          aria-label={t(`${product.colors.length} pilihan warna`)}
         >
-          {tn(
-            product.colors.map((c) => (
-              <i
-                key={c.name}
-                style={{
-                  background: c.hex,
-                }}
-              />
-            )),
-          )}
+          {product.colors.map((color) => (
+            <i key={color.name} style={{ background: color.hex }} />
+          ))}
         </div>
-      </div>
-      <button
-        className="product-name"
-        onClick={() => (onSelect ? onSelect(product) : onOpen(product))}
-      >
-        {tn(product.name)}
-      </button>
-      <div className="product-price">
-        {tn(money(product.price))}
-        {tn(
-          compact && (
-            <button
-              aria-label={tt(`Detail ${product.name}`)}
-              onClick={() => onOpen(product)}
-            >
-              <Plus size={16} />
-            </button>
-          ),
-        )}
       </div>
     </article>
   )
 }
+
 export function ProductDialog({
   product,
   onClose,
@@ -180,145 +94,194 @@ export function ProductDialog({
   product: Product
   onClose: () => void
 }) {
-  useLocale()
-  const { state, add, select, favorite } = useStore(),
-    [color, setColor] = useState(0),
-    [size, setSize] = useState<Size>('M'),
-    [guide, setGuide] = useState(false),
-    navigate = useNavigate()
-  const selection: Selection = {
-    id: product.id,
-    color,
-    size,
-  }
   return (
-    <Dialog title={tt('A closer look.')} wide onClose={onClose}>
-      <div className="product-detail">
-        <div className="detail-photo">
-          <img src={imageUrl(product)} alt={tt(product.name)} />
-          <span className="photo-note">
-            {tn('Foto referensi \xB7 produk demo')}
-          </span>
-        </div>
-        <div className="detail-content">
-          <p className="eyebrow">{tn('L\u2019MOR / EVERYDAY COLLECTION')}</p>
-          <h3>{tn(product.name)}</h3>
-          <p className="detail-price">{tn(money(product.price))}</p>
-          <p className="muted">{tn(product.description)}</p>
-          <div className="detail-specs">
-            <span>{tn(product.fit)}</span>
-            <span>{tn(product.material)}</span>
-          </div>
-          <label className="field-label">
-            {tn('Warna ')}
-            <span>{tn(product.colors[color].name)}</span>
-          </label>
-          <Swatches product={product} selected={color} onChange={setColor} />
-          <div className="size-heading">
-            <label className="field-label">{tn('Ukuran')}</label>
-            <button className="text-link" onClick={() => setGuide(!guide)}>
-              {tn('Panduan ukuran')}
-            </button>
-          </div>
-          <div className="size-options">
-            {tn(
-              sizes.map((s) => (
-                <button
-                  key={s}
-                  className={s === size ? 'selected' : ''}
-                  aria-pressed={s === size}
-                  onClick={() => setSize(s)}
-                >
-                  {tn(s)}
-                </button>
-              )),
-            )}
-          </div>
-          {tn(guide && <SizeGuide />)}
-          <button
-            className="btn btn-dark full"
-            onClick={() => {
-              add([selection])
-              onClose()
-            }}
-          >
-            <ShoppingBag size={17} />
-            {tn(' Tambah ke bag')}
-          </button>
-          <div className="detail-actions">
-            <button
-              className="btn btn-outline"
-              onClick={() => {
-                select(selection)
-                onClose()
-                navigate('/?studio=1')
-              }}
-            >
-              <ScanLine size={17} />
-              {tn(' Coba di studio')}
-            </button>
-            <button
-              className="btn btn-outline"
-              aria-label={tt('Simpan ke favorit')}
-              aria-pressed={state.favorites.includes(product.id)}
-              onClick={() => favorite(product.id)}
-            >
-              <Heart
-                size={18}
-                fill={
-                  state.favorites.includes(product.id) ? 'currentColor' : 'none'
-                }
-              />
-            </button>
-          </div>
-          <p className="tiny muted">
-            {tn(
-              'Koleksi dan harga merupakan contoh. Siluet avatar adalah visualisasi, bukan simulasi kain atau jaminan ukuran.',
-            )}
-          </p>
-        </div>
-      </div>
+    <Dialog title={t(product.name)} onClose={onClose} wide>
+      <ProductForm product={product} onAdd={onClose} />
     </Dialog>
   )
 }
+
+export function ProductDetails({ product }: { product: Product }) {
+  useLocale()
+  const paired = products
+    .filter((item) => item.category !== product.category)
+    .slice(0, 3)
+  return (
+    <main className="shell product-page">
+      <div className="breadcrumbs">
+        <Link href="/">{t('Beranda')}</Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/catalog">{t('Koleksi')}</Link>
+        <span aria-hidden="true">/</span>
+        <span>{t(product.name)}</span>
+      </div>
+      <ProductForm product={product} />
+      <section className="pairing">
+        <div className="section-heading">
+          <h2>{t('Padukan dengan')}</h2>
+        </div>
+        <div className="catalog-grid">
+          {paired.map((piece) => (
+            <ProductCard key={piece.id} product={piece} />
+          ))}
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function ProductForm({
+  product,
+  onAdd,
+}: {
+  product: Product
+  onAdd?: () => void
+}) {
+  useLocale()
+  const { add } = useStore()
+  const [color, setColor] = useState(0)
+  const [size, setSize] = useState<Size>('M')
+  const [added, setAdded] = useState(false)
+  const currentColor = product.colors[color]
+  return (
+    <div className="product-detail">
+      <div className="detail-photo">
+        <img
+          src={imageUrl(product)}
+          alt={t(product.name)}
+          width="660"
+          height="792"
+          decoding="async"
+        />
+      </div>
+      <div className="detail-content">
+        {!onAdd && (
+          <>
+            <p className="eyebrow" lang="en">
+              The Everyday Edit
+            </p>
+            <h1>{t(product.name)}</h1>
+          </>
+        )}
+        <p className="detail-price">{money(product.price)}</p>
+        <p className="muted">{t(product.description)}</p>
+        <dl className="detail-specs">
+          <div>
+            <dt>{t('Potongan')}</dt>
+            <dd>{t(product.fit)}</dd>
+          </div>
+          <div>
+            <dt>{t('Bahan')}</dt>
+            <dd>{t(product.material)}</dd>
+          </div>
+        </dl>
+        <fieldset>
+          <legend>
+            {t('Warna')} <span>{t(currentColor.name)}</span>
+          </legend>
+          <div className="swatches">
+            {product.colors.map((option, index) => (
+              <button
+                type="button"
+                key={option.name}
+                className="swatch"
+                style={{ background: option.hex }}
+                title={t(option.name)}
+                aria-label={t(option.name)}
+                aria-pressed={color === index}
+                onClick={() => {
+                  setColor(index)
+                  setAdded(false)
+                }}
+              />
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{t('Ukuran')}</legend>
+          <div className="size-options">
+            {sizes.map((option) => (
+              <button
+                type="button"
+                key={option}
+                aria-pressed={size === option}
+                onClick={() => {
+                  setSize(option)
+                  setAdded(false)
+                }}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="product-actions">
+          <button
+            type="button"
+            className="btn btn-dark"
+            onClick={() => {
+              add([{ id: product.id, color, size }])
+              setAdded(true)
+              onAdd?.()
+            }}
+          >
+            <ShoppingBag size={17} /> {t('Tambah ke bag')}
+          </button>
+          <SaveButton product={product} />
+        </div>
+        {added && !onAdd && (
+          <Link className="text-link" href="/cart">
+            {t('Lihat shopping bag')} <ArrowRight size={15} />
+          </Link>
+        )}
+        {onAdd && (
+          <Link
+            className="text-link"
+            href={`/product/${product.id}`}
+            onClick={onAdd}
+          >
+            {t('Buka halaman produk')} <ArrowRight size={15} />
+          </Link>
+        )}
+        <details className="size-guide">
+          <summary>{t('Panduan ukuran')}</summary>
+          <SizeGuide />
+        </details>
+        <p className="tiny muted">
+          {t(
+            'Foto, harga, dan ukuran pada koleksi ini masih berupa referensi.',
+          )}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export function SizeGuide() {
   useLocale()
   return (
-    <div className="size-guide">
-      <p>{tn('Panduan ilustratif (cm)')}</p>
-      <table>
-        <thead>
-          <tr>
-            <th>{tn('Ukuran')}</th>
-            <th>{tn('Dada')}</th>
-            <th>{tn('Pinggang')}</th>
+    <table>
+      <caption>{t('Panduan ilustratif (cm)')}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t('Ukuran')}</th>
+          <th scope="col">{t('Dada')}</th>
+          <th scope="col">{t('Pinggang')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sizes.map((size, index) => (
+          <tr key={size}>
+            <th scope="row">{size}</th>
+            <td>
+              {82 + index * 6}–{87 + index * 6}
+            </td>
+            <td>
+              {62 + index * 6}–{67 + index * 6}
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {tn(
-            sizes.map((s, i) => (
-              <tr key={s}>
-                <td>{tn(s)}</td>
-                <td>
-                  {tn(82 + i * 6)}
-                  {tn('\u2013')}
-                  {tn(87 + i * 6)}
-                </td>
-                <td>
-                  {tn(62 + i * 6)}
-                  {tn('\u2013')}
-                  {tn(67 + i * 6)}
-                </td>
-              </tr>
-            )),
-          )}
-        </tbody>
-      </table>
-      <p className="tiny">
-        {tn(
-          'Referensi demo. Cocokkan dengan pengukuran produk asli sebelum membeli.',
-        )}
-      </p>
-    </div>
+        ))}
+      </tbody>
+    </table>
   )
 }

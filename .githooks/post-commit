@@ -1,0 +1,4 @@
+#!/bin/sh
+branch=$(git symbolic-ref --quiet --short HEAD) || exit 0
+git push --set-upstream origin "HEAD:refs/heads/$branch" ||
+  printf '%s\n' 'Commit tersimpan lokal. Push akan dicoba lagi jika dev:sync aktif.' >&2
