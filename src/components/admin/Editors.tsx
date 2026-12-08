@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation'
 import { sizes, type Product } from '../../data'
 import type { Entry } from '../../server/api'
 import { ActionForm } from '../CommerceForms'
+import { IntegerField, integer } from './IntegerField'
 
 const empty: Product = {
   id: '',
   name: '',
   category: 'tops',
   type: 'tee',
-  price: 189000,
+  price: 0,
   image: 'tee-white',
   colors: [{ name: '', hex: '#eeeae2' }],
   fit: '',
@@ -30,6 +31,7 @@ export function ProductEditor({
   const product = entry?.product ?? empty
   const [colors, setColors] = useState(product.colors)
   const [category, setCategory] = useState(product.category)
+  const [discountKind, setDiscountKind] = useState(product.discount?.kind ?? '')
   const types =
     category === 'tops'
       ? ['tee', 'shirt', 'hoodie', 'jacket']
@@ -48,9 +50,25 @@ export function ProductEditor({
       payload={(form) => ({
         product: {
           ...Object.fromEntries(
-            [...form].filter(([name]) => name !== 'active'),
+            [...form].filter(
+              ([name]) =>
+                !['active', 'unitCost', 'discountValue'].includes(name),
+            ),
           ),
-          price: Number(form.get('price')),
+          price: integer(form.get('price'), 1000, 100000000),
+          unitCost: form.get('unitCost')
+            ? integer(form.get('unitCost'), 0, 100000000)
+            : null,
+          discount: discountKind
+            ? {
+                kind: discountKind,
+                value: integer(
+                  form.get('discountValue'),
+                  1,
+                  discountKind === 'percent' ? 99 : 99999999,
+                ),
+              }
+            : null,
           colors,
         },
         revision: entry?.revision ?? 0,
@@ -78,16 +96,49 @@ export function ProductEditor({
           />
         </label>
         <label>
-          Harga (Rp)
-          <input
+          Harga normal (Rp)
+          <IntegerField
             name="price"
-            type="number"
-            min={1000}
-            max={100000000}
             required
-            defaultValue={product.price}
+            defaultValue={entry?.product.price}
           />
         </label>
+        <label>
+          HPP per unit (Rp)
+          <IntegerField
+            name="unitCost"
+            defaultValue={product.unitCost}
+            placeholder="Belum ditentukan"
+          />
+        </label>
+        <label>
+          Jenis diskon
+          <select
+            value={discountKind}
+            onChange={(event) =>
+              setDiscountKind(event.target.value as typeof discountKind)
+            }
+          >
+            <option value="">Tanpa diskon</option>
+            <option value="percent">Persentase</option>
+            <option value="fixed">Nominal</option>
+          </select>
+        </label>
+        {discountKind && (
+          <label>
+            {discountKind === 'percent' ? 'Diskon (%)' : 'Potongan (Rp)'}
+            <IntegerField
+              key={discountKind}
+              name="discountValue"
+              required
+              defaultValue={
+                product.discount?.kind === discountKind
+                  ? product.discount.value
+                  : undefined
+              }
+            />
+          </label>
+        )}
         <label>
           Foto
           <select name="image" defaultValue={product.image}>
@@ -211,67 +262,85 @@ export function ProductEditor({
   )
 }
 
-export function StockEditor({ entry }: { entry: Entry }) {
-  const [color, setColor] = useState(0)
-  const [size, setSize] = useState('M')
-  const qty =
-    entry.stock.find((row) => row.color === color && row.size === size)
-      ?.quantity ?? 0
+export function StockEditor({
+  entry,
+  after,
+}: {
+  entry: Entry
+  after: () => void
+}) {
+  const key = (color: number, size: string) => `stock-${color}-${size}`
   return (
-    <>
-      <div className="commerce-fields">
-        <label>
-          Warna
-          <select
-            value={color}
-            onChange={(e) => setColor(Number(e.target.value))}
-          >
-            {entry.product.colors.map((c, i) => (
-              <option value={i} key={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Ukuran
-          <select value={size} onChange={(e) => setSize(e.target.value)}>
-            {sizes.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
+    <ActionForm
+      action="stock"
+      label="Simpan perubahan stok"
+      after={after}
+      payload={(form) => {
+        const changes = entry.stock.flatMap(
+          ({ color, size, quantity: expected }) => {
+            const quantity = integer(form.get(key(color, size)), 0, 1000000)
+            return quantity === expected
+              ? []
+              : [{ color, size, expected, quantity }]
+          },
+        )
+        if (!changes.length) throw new Error('Belum ada stok yang berubah.')
+        return { id: entry.product.id, changes, reason: form.get('reason') }
+      }}
+    >
+      <div className="admin-variant-matrix">
+        <div className="admin-table-wrap">
+          <table className="admin-table admin-stock-matrix">
+            <thead>
+              <tr>
+                <th scope="col">Warna</th>
+                {sizes.map((size) => (
+                  <th key={size} scope="col">
+                    {size}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {entry.product.colors.map((color, index) => (
+                <tr key={color.name}>
+                  <th scope="row">
+                    <span
+                      style={{ background: color.hex }}
+                      className="admin-stock-swatch"
+                    />
+                    {color.name}
+                  </th>
+                  {sizes.map((size) => {
+                    const variant = entry.stock.find(
+                      (row) => row.color === index && row.size === size,
+                    )
+                    return (
+                      <td key={size}>
+                        {variant ? (
+                          <IntegerField
+                            name={key(index, size)}
+                            required
+                            aria-label={`Stok ${color.name}, ukuran ${size}`}
+                            defaultValue={variant.quantity}
+                          />
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <ActionForm
-        key={`${color}:${size}:${qty}`}
-        action="stock"
-        label="Simpan stok"
-        payload={(form) => ({
-          id: entry.product.id,
-          color,
-          size,
-          expected: qty,
-          quantity: Number(form.get('quantity')),
-          reason: form.get('reason'),
-        })}
-      >
-        <label>
-          Jumlah baru (stok saat ini {qty})
-          <input
-            type="number"
-            name="quantity"
-            min={0}
-            max={1000000}
-            required
-            defaultValue={qty}
-          />
-        </label>
-        <label>
-          Alasan
-          <input name="reason" required minLength={5} maxLength={180} />
-        </label>
-      </ActionForm>
-    </>
+      <label>
+        Alasan penyesuaian
+        <input name="reason" required minLength={5} maxLength={180} />
+      </label>
+    </ActionForm>
   )
 }
 

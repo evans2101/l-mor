@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import {
   adminAudit,
   adminCatalog,
+  adminFinance,
   adminMedia,
   adminOrders,
   adminPartners,
@@ -15,13 +16,16 @@ import {
   Partners,
   AuditLog,
 } from '../../../components/admin/Modules'
+import { Finance } from '../../../components/admin/Finance'
 import { ContentEditor } from '../../../components/admin/ContentEditor'
 import { navigation } from '../../../components/admin/navigation'
 
 export default async function ModulePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>
+  searchParams: Promise<{ from?: string; to?: string }>
 }) {
   const user = await viewer()
   if (user?.role !== 'superadmin') return null
@@ -48,6 +52,29 @@ export default async function ModulePage({
     case 'konten': {
       const document = await content()
       panel = <ContentEditor key={document.revision} document={document} />
+      break
+    }
+    case 'finance': {
+      const { from, to } = await searchParams
+      const validDate = (value: unknown): value is string =>
+        typeof value === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        value >= '2000-01-01' &&
+        Number.isFinite(Date.parse(value)) &&
+        new Date(value).toISOString().slice(0, 10) === value
+      const valid =
+        validDate(from) &&
+        validDate(to) &&
+        from <= to &&
+        Date.parse(to) - Date.parse(from) <= 365 * 86400000
+      const report = await adminFinance(valid ? { from, to } : undefined)
+      panel = (
+        <Finance
+          key={`${report.from}:${report.to}`}
+          report={report}
+          invalidPeriod={!valid && Boolean(from || to)}
+        />
+      )
       break
     }
     case 'audit':

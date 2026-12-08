@@ -1448,3 +1448,5 @@ figcaption {
     grid-template-columns: 1fr;
   }
 }
+
+.product-price s { color: var(--muted); font-size: .76em; margin-inline-start: .5em; font-weight: 400; }

@@ -6,6 +6,7 @@ import {
   ScrollText,
   Shirt,
   UsersRound,
+  Wallet,
 } from 'lucide-react'
 
 export const navigation = [
@@ -32,6 +33,12 @@ export const navigation = [
     label: 'Pesanan',
     icon: ClipboardList,
     description: 'Tinjau pesanan pelanggan dan perbarui status pemenuhan.',
+  },
+  {
+    id: 'finance',
+    label: 'Finance',
+    icon: Wallet,
+    description: 'Pantau penjualan, harga pokok, biaya, dan laba rugi toko.',
   },
   {
     id: 'konten',

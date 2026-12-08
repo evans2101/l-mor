@@ -21,6 +21,7 @@ import {
   useLocale,
 } from './i18n'
 import { StoreProvider, useStore } from './state'
+import { number } from './price'
 import Dialog from './components/Dialog'
 import { ContentContext, useContent, type StoreContent } from './content'
 const normalizePath = (path: string) => path.replace(/\/+$/, '') || '/'
@@ -150,7 +151,9 @@ function Header() {
         <Link
           className="icon-btn favorites-nav"
           href="/catalog?saved=1"
-          aria-label={t(`Favorit, ${state.favorites.length} produk`)}
+          aria-label={t(
+            `Favorit, ${number.format(state.favorites.length)} produk`,
+          )}
         >
           <Heart size={19} />
         </Link>
@@ -164,10 +167,10 @@ function Header() {
         <Link
           className="bag-link icon-btn"
           href="/cart"
-          aria-label={t(`Shopping bag, ${count} produk`)}
+          aria-label={t(`Shopping bag, ${number.format(count)} produk`)}
         >
           <ShoppingBag size={19} />
-          <span>{count}</span>
+          <span>{number.format(count)}</span>
         </Link>
       </div>
     </header>

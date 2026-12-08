@@ -51,7 +51,7 @@ export function AdminShell({
           {navigation.map(({ id, label, icon: Icon }, i) => (
             <div key={id}>
               {i === 0 && <p>Workspace</p>}
-              {i === 4 && <p>Pengelolaan</p>}
+              {id === 'konten' && <p>Pengelolaan</p>}
               <Link
                 href={adminHref(id)}
                 aria-current={section.id === id ? 'page' : undefined}

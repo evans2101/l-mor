@@ -99,3 +99,41 @@ export const adminCatalog = () => get<Entry[]>('admin-catalog', true)
 export const adminMedia = () => get<string[]>('admin-media', true)
 export const adminAudit = () => get<Audit[]>('admin-audit', true)
 export const adminPartners = () => get<Partner[]>('admin-partners', true)
+
+export type FinanceReport = {
+  from: string
+  to: string
+  grossSales: number
+  discounts: number
+  netSales: number
+  shipping: number
+  knownCost: number
+  expenseTotal: number
+  grossProfit: number | null
+  netProfit: number | null
+  orders: number
+  missingCosts: number
+  legacyOrders: number
+  expenseCount: number
+  byCategory: Record<string, number>
+  days: {
+    date: string
+    productSales: number
+    shipping: number
+    expenses: number
+  }[]
+  expenses: {
+    id: string
+    date: string
+    category: string
+    description: string
+    amount: number
+    voidReason: string | null
+  }[]
+  missing: { id: string; date: string; productSales: number }[]
+}
+export const adminFinance = (period?: { from: string; to: string }) =>
+  get<FinanceReport>(
+    'admin-finance' + (period ? '?' + new URLSearchParams(period) : ''),
+    true,
+  )

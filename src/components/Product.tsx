@@ -1,6 +1,6 @@
 'use client'
 
-import { money } from '../price'
+import { money, number, salePrice } from '../price'
 import { useState } from 'react'
 import { ArrowRight, Heart, Plus, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
@@ -70,7 +70,10 @@ export function ProductCard({
         <h3>
           <Link href={url}>{t(product.name)}</Link>
         </h3>
-        <span>{money(product.price)}</span>
+        <span className="product-price">
+          {money(salePrice(product))}
+          {product.discount && <s>{money(product.price)}</s>}
+        </span>
       </div>
       <div className="product-meta">
         <span>{t(product.fit)}</span>
@@ -178,7 +181,10 @@ function ProductForm({
             <h1>{t(product.name)}</h1>
           </>
         )}
-        <p className="detail-price">{money(product.price)}</p>
+        <p className="detail-price product-price">
+          {money(salePrice(product))}
+          {product.discount && <s>{money(product.price)}</s>}
+        </p>
         <p className="muted">{t(product.description)}</p>
         <dl className="detail-specs">
           <div>
@@ -231,7 +237,11 @@ function ProductForm({
           </div>
         </fieldset>
         {stock && (
-          <p>{quantity ? `Stok tersedia: ${quantity}` : 'Varian habis'}</p>
+          <p>
+            {quantity
+              ? `Stok tersedia: ${number.format(quantity)}`
+              : 'Varian habis'}
+          </p>
         )}
         <div className="product-actions">
           <button

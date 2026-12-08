@@ -1,6 +1,6 @@
 'use client'
 
-import { money } from '../price'
+import { money, number, salePrice } from '../price'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import Link from 'next/link'
@@ -44,7 +44,7 @@ export default function Catalog({ products }: { products: Product[] }) {
   const query = params.get('q') ?? ''
   const sort = params.get('sort') ?? 'featured'
   const maximumPrice = products.reduce(
-    (max, item) => Math.max(max, item.price),
+    (max, item) => Math.max(max, salePrice(item)),
     0,
   )
   const maxPrice = Number(params.get('max')) || maximumPrice
@@ -73,7 +73,7 @@ export default function Catalog({ products }: { products: Product[] }) {
         (gender === 'all' ||
           product.gender === gender ||
           product.gender === 'unisex') &&
-        product.price <= maxPrice &&
+        salePrice(product) <= maxPrice &&
         (!savedOnly || state.favorites.includes(product.id)) &&
         [
           product.name,
@@ -91,8 +91,8 @@ export default function Catalog({ products }: { products: Product[] }) {
           .includes(query.trim().toLowerCase()),
     )
     .sort((first, second) => {
-      if (sort === 'price-low') return first.price - second.price
-      if (sort === 'price-high') return second.price - first.price
+      if (sort === 'price-low') return salePrice(first) - salePrice(second)
+      if (sort === 'price-high') return salePrice(second) - salePrice(first)
       if (sort === 'new')
         return Number(second.badge === 'NEW') - Number(first.badge === 'NEW')
       return 0
@@ -220,7 +220,7 @@ export default function Catalog({ products }: { products: Product[] }) {
         </button>
       </div>
       <p className="results-heading" aria-live="polite">
-        {t(`${filtered.length} produk`)}
+        {t(`${number.format(filtered.length)} produk`)}
       </p>
       {filtered.length ? (
         <>

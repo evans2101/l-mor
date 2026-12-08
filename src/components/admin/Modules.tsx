@@ -3,6 +3,7 @@
 import { useId, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, ImagePlus, Plus, X } from 'lucide-react'
 import { imageUrl } from '../../data'
+import { salePrice } from '../../price'
 import type { Audit, Entry, Order, Partner } from '../../server/api'
 import { orderLabels } from '../../shop'
 import { ActionForm } from '../CommerceForms'
@@ -19,12 +20,14 @@ import {
   rupiah,
 } from './ui'
 
-function Sheet({
+export function Sheet({
   title,
   description,
   close,
   children,
+  wide = false,
 }: {
+  wide?: boolean
   title: string
   description?: string
   close: () => void
@@ -39,7 +42,7 @@ function Sheet({
   }, [])
   return (
     <dialog
-      className="admin-sheet"
+      className={wide ? 'admin-sheet admin-sheet-wide' : 'admin-sheet'}
       ref={dialog}
       aria-labelledby={id}
       onCancel={close}
@@ -81,6 +84,7 @@ export function Catalog({
   media?: string[]
   inventory?: boolean
 }) {
+  const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [editing, setEditing] = useState<
@@ -114,6 +118,11 @@ export function Catalog({
   const close = () => setEditing(null)
   return (
     <>
+      {notice && (
+        <p role="status" className="admin-finance-status">
+          {notice}
+        </p>
+      )}
       <section className="admin-card">
         <div className="admin-toolbar">
           <SearchField label="Cari produk" value={query} onChange={setQuery} />
@@ -182,9 +191,18 @@ export function Catalog({
                   </div>
                 </td>
                 <td>
-                  {inventory
-                    ? number.format(entry.units)
-                    : rupiah.format(entry.product.price)}
+                  {inventory ? (
+                    number.format(entry.units)
+                  ) : (
+                    <>
+                      {rupiah.format(salePrice(entry.product))}
+                      {entry.product.discount && (
+                        <small>
+                          <s>{rupiah.format(entry.product.price)}</s>
+                        </small>
+                      )}
+                    </>
+                  )}
                 </td>
                 <td>
                   {inventory ? (
@@ -253,36 +271,18 @@ export function Catalog({
         <Sheet
           key={selected.product.id}
           title={inventory ? 'Sesuaikan stok' : 'Edit produk'}
+          wide={inventory}
           description={selected.product.name}
           close={close}
         >
           {inventory ? (
-            <>
-              <div className="admin-variant-matrix">
-                <Table
-                  headers={[
-                    { text: 'Warna' },
-                    ...['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((text) => ({
-                      text,
-                    })),
-                  ]}
-                >
-                  {selected.product.colors.map((color, index) => (
-                    <tr key={color.name}>
-                      <td>{color.name}</td>
-                      {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((size) => (
-                        <td key={size}>
-                          {selected.stock.find(
-                            (row) => row.color === index && row.size === size,
-                          )?.quantity ?? '—'}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </Table>
-              </div>
-              <StockEditor entry={selected} />
-            </>
+            <StockEditor
+              entry={selected}
+              after={() => {
+                setNotice('Stok varian berhasil disimpan.')
+                close()
+              }}
+            />
           ) : (
             <ProductEditor
               key={selected.revision}
@@ -603,6 +603,9 @@ const auditLabels: Record<string, string> = {
   'partner.status': 'Status mitra diubah',
   'content.update': 'Konten diperbarui',
   'media.upload': 'Foto diunggah',
+  'finance.expense': 'Biaya dicatat',
+  'finance.void': 'Biaya dibatalkan',
+  'finance.order-cost': 'HPP pesanan dilengkapi',
 }
 const timestamp = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'medium',

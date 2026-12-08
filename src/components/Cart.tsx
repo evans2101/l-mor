@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { imageUrl } from '../data'
 import { translateText as t, useLocale } from '../i18n'
-import { money } from '../price'
+import { money, number, salePrice } from '../price'
 import { itemKey, useStore } from '../state'
 import { ActionForm } from './CommerceForms'
 import Dialog from './Dialog'
@@ -35,7 +35,7 @@ export default function Cart({ signedIn }: { signedIn: boolean }) {
       </div>
       <div className="cart-title">
         <h1>
-          {t('Your bag')}.<sup>{count.toString().padStart(2, '0')}</sup>
+          {t('Your bag')}.<sup>{number.format(count).padStart(2, '0')}</sup>
         </h1>
         <Link className="text-link" href="/catalog/">
           {t('Lanjut eksplorasi')} <Plus size={15} />
@@ -144,7 +144,9 @@ export default function Cart({ signedIn }: { signedIn: boolean }) {
                           >
                             <Minus size={13} />
                           </button>
-                          <span aria-label={t('Jumlah')}>{item.quantity}</span>
+                          <span aria-label={t('Jumlah')}>
+                            {number.format(item.quantity)}
+                          </span>
                           <button
                             aria-label={t(`Tambah ${name}`)}
                             disabled={
@@ -177,7 +179,7 @@ export default function Cart({ signedIn }: { signedIn: boolean }) {
                               />
                             </button>
                             <strong>
-                              {money(product.price * item.quantity)}
+                              {money(salePrice(product) * item.quantity)}
                             </strong>
                           </>
                         )}

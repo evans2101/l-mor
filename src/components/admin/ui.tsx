@@ -2,18 +2,13 @@ import type { ReactNode } from 'react'
 import { Inbox, Search } from 'lucide-react'
 import { orderLabels, type OrderStatus } from '../../shop'
 
-export const rupiah = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-})
+export { number, rupiah } from '../../price'
 const dateFormat = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'medium',
   timeZone: 'Asia/Jakarta',
 })
 export const dateLabel = (value: number) =>
   value > 0 ? dateFormat.format(value) : '—'
-export const number = new Intl.NumberFormat('id-ID')
 export const LOW_STOCK = 5
 
 export function Header({

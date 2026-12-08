@@ -16,6 +16,9 @@ export type Product = {
   category: Category
   type: Garment
   price: number
+  salePrice?: number
+  unitCost?: number
+  discount?: { kind: 'fixed' | 'percent'; value: number }
   image: string
   colors: Color[]
   fit: string

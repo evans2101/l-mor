@@ -54,6 +54,7 @@ assert.equal((await get('account/')).user.email, customer.email)
 const basket = await get('basket/')
 assert.deepEqual(basket.cart, [item])
 await get('admin-catalog/', 403)
+await get('admin-finance/', 403)
 const checkout = {
   items: [item],
   total: basket.total,
@@ -124,6 +125,7 @@ assert.doesNotMatch(dashboard, /id="primary-nav"/)
 for (const [section, marker] of [
   ['katalog', 'Produk baru'],
   ['inventaris', 'Kondisi stok'],
+  ['finance', 'Laporan laba rugi'],
   ['pesanan', order.id.slice(0, 8).toUpperCase()],
   ['konten', 'Pengaturan storefront'],
   ['kemitraan', 'Calon Mitra'],
@@ -151,8 +153,129 @@ const variant = async () =>
     (s) => s.color === 0 && s.size === 'M',
   )
 const beforeCancel = (await variant()).quantity
+await post('order', { id: order.id, status: 'confirmed' })
+const missingHpp = await get('admin-finance/')
+assert.equal(missingHpp.missingCosts, 1)
+assert.equal(missingHpp.netProfit, null)
+await post('finance-order-cost', {
+  id: order.id,
+  amount: 110000,
+  reason: 'Catatan biaya pembelian',
+})
+assert.equal((await get('admin-finance/')).grossProfit, order.subtotal - 110000)
 await post('order', { id: order.id, status: 'cancelled' })
 assert.equal((await variant()).quantity, beforeCancel + 1)
+const entry = (await get('admin-catalog/')).find(
+  (row) => row.product.id === item.id,
+)
+const variants = entry.stock.filter(
+  (row) =>
+    (row.color === 0 && row.size === 'M') ||
+    (row.color === 1 && row.size === 'L'),
+)
+const changes = variants.map((row, index) => ({
+  color: row.color,
+  size: row.size,
+  expected: row.quantity,
+  quantity: 1040 + index,
+}))
+await post(
+  'stock',
+  {
+    id: item.id,
+    reason: 'Pengujian konflik stok',
+    changes: [changes[0], { ...changes[1], expected: 999 }],
+  },
+  409,
+)
+for (const change of changes) {
+  assert.equal(
+    (await get('product/?id=essential-tee')).stock.find(
+      (row) => row.color === change.color && row.size === change.size,
+    ).quantity,
+    change.expected,
+  )
+}
+await post('stock', {
+  id: item.id,
+  reason: 'Pengujian stok per varian',
+  changes,
+})
+for (const change of changes) {
+  assert.equal(
+    (await get('product/?id=essential-tee')).stock.find(
+      (row) => row.color === change.color && row.size === change.size,
+    ).quantity,
+    change.quantity,
+  )
+}
+const discount = 20000
+const unitCost = 90000
+await post('product', {
+  product: {
+    ...entry.product,
+    unitCost,
+    discount: { kind: 'fixed', value: discount },
+  },
+  active: entry.active,
+  revision: entry.revision,
+})
+const discounted = (await get('product/?id=essential-tee')).product
+assert.equal(discounted.salePrice, entry.product.price - discount)
+assert.equal(discounted.unitCost, undefined)
+const adminSession = cookie
+await post('login', { email: customer.email, password: customer.password })
+const discountedBasket = await post('basket', { action: 'add', ...item })
+assert.equal(discountedBasket.subtotal, discounted.salePrice)
+assert.equal(discountedBasket.products[0].unitCost, undefined)
+const discountedOrder = await post('checkout', {
+  ...checkout,
+  requestId: randomUUID(),
+  total: discountedBasket.total,
+})
+assert.equal(discountedOrder.lines[0].price, discounted.salePrice)
+assert.equal(discountedOrder.lines[0].listPrice, entry.product.price)
+cookie = adminSession
+const updated = (await get('admin-catalog/')).find(
+  (row) => row.product.id === item.id,
+)
+await post('product', {
+  product: { ...updated.product, unitCost: unitCost + 30000 },
+  active: updated.active,
+  revision: updated.revision,
+})
+await post('order', { id: discountedOrder.id, status: 'confirmed' })
+const recognized = await get('admin-finance/')
+assert.equal(recognized.discounts, discount)
+assert.equal(recognized.knownCost, unitCost)
+assert.equal(recognized.grossProfit, discounted.salePrice - unitCost)
+const expense = {
+  id: randomUUID(),
+  date: recognized.to,
+  category: 'marketing',
+  description: 'Biaya pengujian finance',
+  amount: 250000,
+}
+await post('finance-expense', expense)
+await post('finance-expense', expense)
+const loss = await get('admin-finance/')
+assert.equal(loss.expenseTotal, expense.amount)
+assert.equal(
+  loss.netProfit,
+  recognized.grossProfit + recognized.shipping - expense.amount,
+)
+assert.ok(loss.netProfit < 0)
+assert.equal(loss.byCategory.marketing, expense.amount)
+assert.equal(
+  (await get(`admin-finance/?from=${recognized.from}&to=${recognized.to}`))
+    .netProfit,
+  loss.netProfit,
+)
+await post('finance-void', {
+  id: expense.id,
+  reason: 'Batalkan biaya pengujian',
+})
+assert.equal((await get('admin-finance/')).netProfit, recognized.netProfit)
 const document = await get('content/')
 const changed = structuredClone(document)
 changed.content.hero.title = 'Koleksi Pengujian Terkini'

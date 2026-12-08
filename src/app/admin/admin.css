@@ -868,3 +868,115 @@
     padding-inline: 13px;
   }
 }
+
+.admin-sheet {
+  inset: 0;
+  margin: auto;
+  width: min(calc(100% - 24px), 620px);
+  height: auto;
+  max-height: min(90dvh, 880px);
+  border: 1px solid var(--dash-line);
+  border-radius: 16px;
+}
+.admin-sheet-wide {
+  width: min(calc(100% - 24px), 860px);
+}
+.admin-stock-matrix {
+  min-width: 610px;
+}
+.admin-stock-matrix thead th:not(:first-child) {
+  text-align: center;
+}
+.admin-stock-matrix tbody th {
+  min-width: 122px;
+  background: var(--dash-bg);
+}
+.admin-stock-matrix input[type='text'] {
+  min-width: 65px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.admin-stock-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #20302738;
+  border-radius: 50%;
+  margin-inline-end: 7px;
+}
+.admin-finance-period label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.admin-finance-period input {
+  font: inherit;
+  min-height: 38px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: white;
+  color: var(--dash-ink);
+}
+.admin-finance-grid {
+  margin-bottom: 16px;
+}
+.admin-finance-panel {
+  margin-bottom: 16px;
+}
+.admin-finance-metrics strong {
+  font-size: clamp(15px, 2.15vw, 26px);
+  overflow-wrap: anywhere;
+}
+.admin-finance-net {
+  background: #e7efe8;
+}
+.admin-finance-warning,
+.admin-finance-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: #fbefd8;
+  color: #67491a;
+}
+.admin-finance-status {
+  background: var(--dash-soft);
+  color: var(--dash-accent);
+}
+.admin-finance-warning svg {
+  flex: 0 0 auto;
+}
+.admin-finance-total :is(th, td) {
+  background: var(--dash-soft);
+  font-weight: 700;
+}
+.admin-expense-breakdown {
+  padding: 0 17px 17px;
+  display: grid;
+  gap: 12px;
+}
+.admin-expense-breakdown > div > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.admin-finance-bar {
+  height: 7px;
+  background: var(--dash-soft);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.admin-finance-bar span {
+  display: block;
+  background: #467259;
+  height: 100%;
+}
+.admin-ledger-scroll {
+  max-height: 430px;
+  overflow-y: auto;
+}

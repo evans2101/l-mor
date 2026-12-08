@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Braces, Image, Truck } from 'lucide-react'
 import type { ContentDocument } from '../../content'
 import { ActionForm } from '../CommerceForms'
+import { IntegerField, integer } from './IntegerField'
 
 const contentGroups = [
   {
@@ -52,8 +53,8 @@ export function ContentEditor({ document }: { document: ContentDocument }) {
       }
     }
     next.shipping = {
-      flat: Number(text('shipping.flat')),
-      freeFrom: Number(text('shipping.freeFrom')),
+      flat: integer(form.get('shipping.flat'), 0, 1000000),
+      freeFrom: integer(form.get('shipping.freeFrom'), 1, 100000000),
     }
     return { revision, content: next }
   }
