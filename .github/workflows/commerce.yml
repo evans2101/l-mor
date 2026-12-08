@@ -12,6 +12,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Initialize PostgreSQL without the application role
+        run: |
+          node scripts/docker-local.mjs --prepare
+          docker compose --env-file .runtime/docker.env up -d --wait db
+          missing=$(docker compose --env-file .runtime/docker.env exec -T db psql -U postgres -d lmor -Atc "SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lmor')")
+          test "$missing" = t
       - run: npm run docker:up
       - run: node scripts/smoke-storefront.mjs
       - if: failure()

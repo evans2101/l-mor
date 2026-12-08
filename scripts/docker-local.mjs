@@ -68,19 +68,21 @@ for (const key of ['POSTGRES_PASSWORD', 'LMOR_POSTGRES_ADMIN_PASSWORD']) {
   }
 }
 if (!process.argv.includes('--prepare')) {
+  const compose = ['compose', '--env-file', '.runtime/docker.env']
   const result = spawnSync(
     'docker',
-    [
-      'compose',
-      '--env-file',
-      '.runtime/docker.env',
-      'up',
-      '--build',
-      '-d',
-      '--wait',
-    ],
+    [...compose, 'up', '--build', '-d', '--wait'],
     { stdio: 'inherit' },
   )
   if (result.error) throw result.error
+  if (result.status === 1) {
+    spawnSync(
+      'docker',
+      [...compose, 'logs', '--no-color', '--tail=35', 'api', 'db', 'app'],
+      {
+        stdio: 'inherit',
+      },
+    )
+  }
   process.exitCode = result.status ?? 1
 }

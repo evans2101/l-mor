@@ -35,8 +35,8 @@ services:
       LMOR_SEED_STOCK: ${LMOR_SEED_STOCK:-0}
       DATABASE_URL: postgres://lmor:${POSTGRES_PASSWORD:?Jalankan npm run docker:up}@db:5432/lmor?sslmode=disable
     depends_on:
-      db:
-        condition: service_healthy
+      db-bootstrap:
+        condition: service_completed_successfully
     networks: [frontend, database]
     init: true
     cap_drop: [ALL]
@@ -54,17 +54,52 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_DB: lmor
       POSTGRES_PASSWORD: ${LMOR_POSTGRES_ADMIN_PASSWORD:?Jalankan npm run docker:up}
-      LMOR_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Jalankan npm run docker:up}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./scripts/postgres-init.sh:/docker-entrypoint-initdb.d/10-lmor.sh:ro
     networks: [database]
     restart: unless-stopped
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U lmor -d lmor']
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$${POSTGRES_PASSWORD}" psql -X -w -h 127.0.0.1
+          -U postgres -d lmor -qAtc 'SELECT 1' >/dev/null
       interval: 5s
       timeout: 3s
       retries: 12
+  db-bootstrap:
+    image: postgres:16-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [database]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: lmor
+      PGCONNECT_TIMEOUT: '5'
+      PGPASSWORD: ${LMOR_POSTGRES_ADMIN_PASSWORD:?Jalankan npm run docker:up}
+      LMOR_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Jalankan npm run docker:up}
+    user: postgres
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        psql -X -w --set=ON_ERROR_STOP=1 <<'SQL'
+        BEGIN;
+        SELECT pg_advisory_xact_lock(8112085185);
+        \getenv app_password LMOR_POSTGRES_PASSWORD
+        SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', 'lmor', :'app_password')
+        WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lmor')
+        \gexec
+        REVOKE CONNECT ON DATABASE lmor FROM PUBLIC;
+        GRANT CONNECT ON DATABASE lmor TO lmor;
+        GRANT USAGE, CREATE ON SCHEMA public TO lmor;
+        COMMIT;
+        SQL
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    restart: 'no'
 volumes:
   postgres-data:
 networks:
