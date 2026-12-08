@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 const root = 'http://localhost:5183'
 let cookie = ''
@@ -69,7 +70,7 @@ const order = await post('checkout', checkout)
 assert.equal((await post('checkout', checkout)).id, order.id)
 assert.equal((await get('orders/'))[0].id, order.id)
 assert.equal((await get('basket/')).cart.length, 0)
-await post(
+const application = await post(
   'partner',
   {
     program: '/join-reseller',
@@ -82,6 +83,68 @@ await post(
 )
 await post('logout', {})
 assert.equal((await get('account/')).user, null)
+const env = Object.fromEntries(
+  readFileSync('.runtime/docker.env', 'utf8')
+    .split('\n')
+    .filter((line) => line.includes('='))
+    .map((line) => {
+      const split = line.indexOf('=')
+      return [line.slice(0, split), line.slice(split + 1)]
+    }),
+)
+function otp(secret) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  const bytes = []
+  let buffer = 0
+  let bits = 0
+  for (const char of secret) {
+    buffer = (buffer << 5) | alphabet.indexOf(char)
+    bits += 5
+    if (bits >= 8) {
+      bits -= 8
+      bytes.push((buffer >>> bits) & 255)
+    }
+  }
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
+  const mac = createHmac('sha1', Buffer.from(bytes)).update(counter).digest()
+  const value = mac.readUInt32BE(mac.at(-1) & 15) & 0x7fffffff
+  return String(value % 1000000).padStart(6, '0')
+}
+const admin = { email: env.LMOR_ADMIN_EMAIL, password: env.LMOR_ADMIN_PASSWORD }
+await post('login', admin, 401)
+assert.equal(
+  (await post('login', { ...admin, otp: otp(env.LMOR_ADMIN_TOTP) })).role,
+  'superadmin',
+)
+assert.match(await request('/admin/'), /Dashboard/)
+await post('partner-status', { id: application.id, status: 'approved' })
+assert.equal(
+  (await get('admin-partners/')).find((p) => p.id === application.id).status,
+  'approved',
+)
+const variant = async () =>
+  (await get('product/?id=essential-tee')).stock.find(
+    (s) => s.color === 0 && s.size === 'M',
+  )
+const beforeCancel = (await variant()).quantity
+await post('order', { id: order.id, status: 'cancelled' })
+assert.equal((await variant()).quantity, beforeCancel + 1)
+const document = await get('content/')
+const changed = structuredClone(document)
+changed.content.hero.title = 'Koleksi Pengujian Terkini'
+await post('admin-content', changed)
+assert.match(await request('/'), /Koleksi Pengujian/)
+await post('admin-content', {
+  content: document.content,
+  revision: document.revision + 1,
+})
+assert.match(await request('/'), /The Everyday/)
+assert.ok(
+  (await get('admin-audit/')).some(
+    (event) => event.action === 'content.update',
+  ),
+)
 console.log(
-  'Storefront, cookies, API Go, and PostgreSQL passed the smoke test.',
+  'Storefront, sessions, superadmin, Go API, and PostgreSQL passed integration checks.',
 )
