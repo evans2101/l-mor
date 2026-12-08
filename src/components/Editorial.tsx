@@ -2,59 +2,38 @@
 
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
-const campaign = '/media/campaign.webp'
-const campaignSmall = '/media/campaign-small.webp'
-const campaignPortrait = '/media/campaign-portrait.webp'
-const cottonDetail = '/media/cotton-detail.webp'
-const atelier = '/media/atelier.webp'
-import { productById } from '../data'
+import { type Product } from '../data'
 import { translateText as t, useLocale } from '../i18n'
 import { ProductCard } from './Product'
 
-const featuredProducts = [
-  'oxford-shirt',
-  'essential-tee',
-  'daily-chino',
-  'daily-jacket',
-].map((id) => productById(id)!)
-const looks = [
-  {
-    name: 'Akhir pekan',
-    description:
-      'Kerah terbuka dan denim lurus untuk hari yang berjalan pelan.',
-    pieces: ['resort-shirt', 'straight-denim'],
-  },
-  {
-    name: 'Dari pagi ke malam',
-    description: 'Oxford yang rapi dengan chino berpotongan lurus.',
-    pieces: ['oxford-shirt', 'daily-chino'],
-  },
-  {
-    name: 'Satu lapis lagi',
-    description: 'Kaos katun tebal di balik jaket utility yang longgar.',
-    pieces: ['essential-tee', 'daily-jacket'],
-  },
-]
+import type { StoreContent } from '../content'
+import { CollectionLinks } from './Discovery'
 
-function CampaignImage({ hero = false }: { hero?: boolean }) {
+function CampaignImage({
+  media,
+  hero = false,
+}: {
+  media: StoreContent['hero']
+  hero?: boolean
+}) {
   return (
     <picture className="campaign-picture">
       {hero && (
         <source
           media="(max-width: 700px)"
-          srcSet={campaignPortrait}
+          srcSet={media.portraitImage}
           width="760"
           height="980"
         />
       )}
       <img
         className="campaign-image"
-        src={campaign}
-        srcSet={`${campaignSmall} 840w, ${campaign} 1536w`}
+        src={media.image}
+        srcSet={`${media.smallImage} 840w, ${media.image} 1536w`}
         sizes="100vw"
         width="1536"
         height="1024"
-        alt={t('Editorial L’MOR dengan kemeja gading dan celana arang')}
+        alt={t(media.alt)}
         fetchPriority="high"
         loading="eager"
         decoding="async"
@@ -63,22 +42,30 @@ function CampaignImage({ hero = false }: { hero?: boolean }) {
   )
 }
 
-export function Home() {
+export function Home({
+  products,
+  content,
+}: {
+  products: Product[]
+  content: StoreContent
+}) {
   useLocale()
+  const { hero, editorial } = content
+  const title = t(hero.title).split(' ')
+  const accent = title.pop()
+  const featuredProducts = content.featured.flatMap((id) =>
+    products.filter((product) => product.id === id),
+  )
   return (
     <main className="home-page">
       <section className="hero" aria-labelledby="campaign-title">
-        <CampaignImage hero />
+        <CampaignImage media={hero} hero />
         <div className="hero-content shell">
-          <p className="eyebrow">{t('Koleksi L’MOR')}</p>
-          <h1 id="campaign-title" lang="en">
-            <span>The Everyday</span> <em>Edit.</em>
+          <p className="eyebrow">{t(hero.label)}</p>
+          <h1 id="campaign-title">
+            <span>{title.join(' ')}</span> <em>{accent}</em>
           </h1>
-          <p className="hero-description">
-            {t(
-              'Siluet tegas, katun bertekstur, dan warna yang mudah dipadukan.',
-            )}
-          </p>
+          <p className="hero-description">{t(hero.description)}</p>
           <div className="hero-actions">
             <Link className="btn btn-ivory" href="/catalog">
               {t('Jelajahi koleksi')} <ArrowUpRight size={16} />
@@ -99,23 +86,8 @@ export function Home() {
           {t('Lihat pilihan koleksi')} <ArrowRight size={14} />
         </button>
       </section>
-      <div
-        className="category-strip shell home-categories"
-        aria-label={t('Kategori')}
-        role="group"
-      >
-        <Link href="/kaos-premium">
-          {t('Kaos premium')} <ArrowUpRight size={16} />
-        </Link>
-        <Link href="/kemeja">
-          {t('Kemeja')} <ArrowUpRight size={16} />
-        </Link>
-        <Link href="/celana-kantor">
-          {t('Celana kantor')} <ArrowUpRight size={16} />
-        </Link>
-        <Link href="/lookbook">
-          {t('Padu padan')} <ArrowUpRight size={16} />
-        </Link>
+      <div className="shell home-categories">
+        <CollectionLinks />
       </div>
       <section className="shell featured" id="featured" tabIndex={-1}>
         <div className="section-heading">
@@ -132,8 +104,8 @@ export function Home() {
       </section>
       <section className="brand-editorial shell">
         <img
-          src={cottonDetail}
-          alt={t('Detail jahitan dan tekstur kemeja Oxford berwarna gading')}
+          src={editorial.image}
+          alt={t(editorial.alt)}
           width="1120"
           height="747"
           loading="lazy"
@@ -141,12 +113,8 @@ export function Home() {
         />
         <div>
           <p className="eyebrow">{t('Tentang L’MOR')}</p>
-          <h2>{t('Dimulai dari bahan.')}</h2>
-          <p>
-            {t(
-              'Katun Oxford yang bertekstur, twill dengan sedikit elastisitas, dan proporsi yang memberi ruang untuk bergerak.',
-            )}
-          </p>
+          <h2>{t(editorial.title)}</h2>
+          <p>{t(editorial.description)}</p>
           <Link className="text-link" href="/about">
             {t('Kenali L’MOR')} <ArrowUpRight size={16} />
           </Link>
@@ -156,7 +124,13 @@ export function Home() {
   )
 }
 
-export function Lookbook() {
+export function Lookbook({
+  products,
+  content,
+}: {
+  products: Product[]
+  content: StoreContent
+}) {
   useLocale()
   return (
     <main className="shell editorial-page">
@@ -167,22 +141,26 @@ export function Lookbook() {
       </div>
       <div className="page-heading">
         <h1>{t('Lookbook')}</h1>
-        <p>{t('Tiga cara mengenakan The Everyday Edit.')}</p>
+        <p>{t(content.hero.title)}</p>
       </div>
       <div className="lookbook-hero">
-        <CampaignImage />
+        <CampaignImage media={content.hero} />
       </div>
       <div className="looks">
-        {looks.map((look) => (
+        {content.looks.map((look) => (
           <section className="look" key={look.name}>
             <div>
               <h2>{t(look.name)}</h2>
               <p>{t(look.description)}</p>
             </div>
             <div className="look-pieces">
-              {look.pieces.map((id) => (
-                <ProductCard key={id} product={productById(id)!} />
-              ))}
+              {look.pieces
+                .flatMap((id) =>
+                  products.filter((product) => product.id === id),
+                )
+                .map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
             </div>
           </section>
         ))}
@@ -194,7 +172,7 @@ export function Lookbook() {
   )
 }
 
-export function About() {
+export function About({ about }: { about: StoreContent['about'] }) {
   useLocale()
   return (
     <main className="shell editorial-page">
@@ -205,26 +183,19 @@ export function About() {
       </div>
       <section className="about-layout">
         <div>
-          <h1>{t('Tentang L’MOR')}</h1>
-          <p className="about-lead">{t('Pakaian untuk ritme sehari-hari.')}</p>
-          <p>
-            {t(
-              'L’MOR berangkat dari pakaian yang paling sering kita pilih: mudah dipadukan, enak dipakai, dan punya karakter sendiri.',
-            )}
-          </p>
-          <p>
-            {t(
-              'Koleksi kami berfokus pada proporsi, tekstur, dan palet warna yang mudah dipakai lintas suasana.',
-            )}
-          </p>
+          <h1>{t(about.title)}</h1>
+          <p className="about-lead">{t(about.tagline)}</p>
+          {about.paragraphs.map((copy) => (
+            <p key={copy}>{t(copy)}</p>
+          ))}
           <Link className="btn btn-dark" href="/catalog">
             {t('Jelajahi koleksi')} <ArrowUpRight size={16} />
           </Link>
         </div>
         <figure>
           <img
-            src={atelier}
-            alt={t('Konsep kemasan amplop dan kemeja L’MOR')}
+            src={about.image}
+            alt={t(about.alt)}
             width="960"
             height="640"
             decoding="async"

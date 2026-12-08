@@ -8,6 +8,7 @@ import {
   Menu,
   Search,
   ShoppingBag,
+  UserRound,
   X,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -21,13 +22,8 @@ import {
 } from './i18n'
 import { StoreProvider, useStore } from './state'
 import Dialog from './components/Dialog'
-import {
-  collectionPaths,
-  collections,
-  normalizePath,
-  programPaths,
-  programs,
-} from './discovery'
+import { ContentContext, useContent, type StoreContent } from './content'
+const normalizePath = (path: string) => path.replace(/\/+$/, '') || '/'
 
 const primaryLinks = [
   ['/catalog', 'Koleksi'],
@@ -38,6 +34,7 @@ const primaryLinks = [
 function Header() {
   const locale = useLocale()
   const { state } = useStore()
+  const programs = Object.entries(useContent()?.programs ?? {})
   const key = normalizePath(usePathname())
   const [openMenuAt, setOpenMenuAt] = useState<string | null>(null)
   const menu = openMenuAt === key
@@ -104,7 +101,7 @@ function Header() {
             className="partner-links"
             data-open={partnersOpen}
           >
-            {programPaths.map((path) => (
+            {programs.map(([path, program]) => (
               <Link
                 key={path}
                 href={path}
@@ -114,7 +111,7 @@ function Header() {
                   setPartnersAt(null)
                 }}
               >
-                {t(programs[path].name)}
+                {t(program.name)}
               </Link>
             ))}
           </div>
@@ -158,6 +155,13 @@ function Header() {
           <Heart size={19} />
         </Link>
         <Link
+          className="icon-btn account-nav"
+          href="/account/"
+          aria-label="Akun"
+        >
+          <UserRound size={18} />
+        </Link>
+        <Link
           className="bag-link icon-btn"
           href="/cart"
           aria-label={t(`Shopping bag, ${count} produk`)}
@@ -170,23 +174,12 @@ function Header() {
   )
 }
 
-const help = [
-  [
-    'Pengiriman',
-    'Estimasi pengiriman di bag menggunakan tarif demo. Pemesanan dan pengiriman belum tersedia.',
-  ],
-  [
-    'Penukaran & retur',
-    'Penukaran dan retur akan tersedia setelah pemesanan dibuka.',
-  ],
-  [
-    'Privasi',
-    'Favorit dan isi bag disimpan di browser ini. Kamu bisa menghapusnya melalui pengaturan data situs.',
-  ],
-]
-
 function Footer() {
   useLocale()
+  const content = useContent()
+  const help = content?.help ?? []
+  const programs = Object.entries(content?.programs ?? {})
+  const collections = Object.entries(content?.collections ?? {})
   const [active, setActive] = useState<number | null>(null)
   return (
     <footer className="footer">
@@ -199,7 +192,7 @@ function Footer() {
           >
             L’MOR
           </Link>
-          <p>{t('Pakaian untuk ritme sehari-hari.')}</p>
+          <p>{t(content?.about.tagline ?? '')}</p>
         </div>
         <div className="footer-links">
           <div>
@@ -212,9 +205,9 @@ function Footer() {
           </div>
           <div>
             <h2>{t('Kemitraan')}</h2>
-            {programPaths.map((path) => (
+            {programs.map(([path, program]) => (
               <Link key={path} href={path}>
-                {t(programs[path].name)}
+                {t(program.name)}
               </Link>
             ))}
           </div>
@@ -228,9 +221,9 @@ function Footer() {
           </div>
           <div>
             <h2>{t('Kategori')}</h2>
-            {collectionPaths.map((path) => (
+            {collections.map(([path, collection]) => (
               <Link key={path} href={path}>
-                {t(collections[path].name)}
+                {t(collection.name)}
               </Link>
             ))}
           </div>
@@ -242,7 +235,7 @@ function Footer() {
           {t('Kembali ke atas')} <ArrowUpRight size={14} />
         </button>
       </div>
-      {active !== null && (
+      {active !== null && help[active] && (
         <Dialog title={t(help[active][0])} onClose={() => setActive(null)}>
           <p className="info-copy">{t(help[active][1])}</p>
         </Dialog>
@@ -251,7 +244,13 @@ function Footer() {
   )
 }
 
-export default function Storefront({ children }: { children: ReactNode }) {
+export default function Storefront({
+  children,
+  content,
+}: {
+  children: ReactNode
+  content: StoreContent | null
+}) {
   useLocale()
 
   useEffect(() => {
@@ -273,22 +272,24 @@ export default function Storefront({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <StoreProvider>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={(event) => {
-          event.preventDefault()
-          document.getElementById('main-content')?.focus()
-        }}
-      >
-        {t('Lewati ke konten')}
-      </a>
-      <Header />
-      <div id="main-content" tabIndex={-1}>
-        {children}
-      </div>
-      <Footer />
-    </StoreProvider>
+    <ContentContext.Provider value={content}>
+      <StoreProvider>
+        <a
+          className="skip-link"
+          href="#main-content"
+          onClick={(event) => {
+            event.preventDefault()
+            document.getElementById('main-content')?.focus()
+          }}
+        >
+          {t('Lewati ke konten')}
+        </a>
+        <Header />
+        <div id="main-content" tabIndex={-1}>
+          {children}
+        </div>
+        <Footer />
+      </StoreProvider>
+    </ContentContext.Provider>
   )
 }

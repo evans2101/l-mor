@@ -1,13 +1,17 @@
+import { catalog, content } from '../server/api'
 import { Home } from '../components/Editorial'
 import { metadataFor } from '../seo'
 import { JsonLd } from './json-ld'
 
-export const metadata = metadataFor('/')
-export default function HomePage() {
+export async function generateMetadata() {
+  return metadataFor('/', undefined, (await content()).content)
+}
+export default async function HomePage() {
+  const [products, data] = await Promise.all([catalog(), content()])
   return (
     <>
       <JsonLd path="/" />
-      <Home />
+      <Home products={products} content={data.content} />
     </>
   )
 }

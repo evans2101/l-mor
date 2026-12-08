@@ -1,0 +1,73 @@
+name: lmor-commerce-rebuilt
+services:
+  app:
+    build: .
+    environment:
+      LMOR_API_URL: http://api:8080
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5183}
+      SITE_URL: ${SITE_URL:-}
+    ports:
+      - '127.0.0.1:5183:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [frontend]
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/api/health/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  api:
+    build: ${LMOR_BACKEND_CONTEXT:-./backend}
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5183}
+      LMOR_ADMIN_EMAIL: ${LMOR_ADMIN_EMAIL:-}
+      LMOR_ADMIN_PASSWORD: ${LMOR_ADMIN_PASSWORD:-}
+      LMOR_ADMIN_TOTP: ${LMOR_ADMIN_TOTP:-}
+      LMOR_DATA_KEY: ${LMOR_DATA_KEY:?Jalankan npm run docker:up}
+      LMOR_SEED_STOCK: ${LMOR_SEED_STOCK:-0}
+      DATABASE_URL: postgres://lmor:${POSTGRES_PASSWORD:?Jalankan npm run docker:up}@db:5432/lmor?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [frontend, database]
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/api/health']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: lmor
+      POSTGRES_PASSWORD: ${LMOR_POSTGRES_ADMIN_PASSWORD:?Jalankan npm run docker:up}
+      LMOR_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Jalankan npm run docker:up}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sh:/docker-entrypoint-initdb.d/10-lmor.sh:ro
+    networks: [database]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U lmor -d lmor']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+volumes:
+  postgres-data:
+networks:
+  frontend:
+  database:
+    internal: true

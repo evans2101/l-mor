@@ -1,38 +1,40 @@
 {
-  "name": "lmor",
+  "name": "l-mor-commerce",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 --port 5173",
+    "dev": "next dev --hostname 127.0.0.1 --port 5183",
     "build": "next build --webpack",
     "test": "vitest run",
+    "format": "prettier --write src tests scripts/docker-local.mjs *.ts *.json *.md",
+    "docker:up": "node scripts/docker-local.mjs",
     "test:e2e": "playwright test",
-    "format": "prettier --write src tests scripts/sync-local.mjs *.ts *.json *.md",
     "sync:setup": "node scripts/sync-local.mjs setup",
-    "dev:sync": "node scripts/sync-local.mjs dev"
+    "docker:sync": "node scripts/sync-local.mjs docker"
   },
   "dependencies": {
-    "@fontsource/manrope": "5.3.0",
-    "fflate": "0.8.3",
-    "lucide-react": "0.577.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "next": "16.4.5",
+    "sharp": "0.35.6",
+    "@fontsource/manrope": "5.3.0",
+    "lucide-react": "0.577.0",
     "three": "0.181.2",
-    "next": "16.4.5"
+    "fflate": "0.8.3"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
-    "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@types/three": "0.181.0",
     "prettier": "3.10.1",
     "typescript": "5.9.3",
-    "vitest": "4.1.12"
+    "vitest": "4.1.12",
+    "@types/three": "0.181.0",
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.0.0"
   }
 }

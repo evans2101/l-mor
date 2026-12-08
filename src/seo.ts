@@ -1,5 +1,7 @@
+import type { Product } from './data'
 import type { Metadata } from 'next'
-import { collections, getPageMeta, type CollectionPath } from './discovery'
+import { getPageMeta } from './discovery'
+import type { StoreContent } from './content'
 
 export function publicOrigin() {
   const value = process.env.SITE_URL?.trim()
@@ -27,12 +29,16 @@ export function canonicalUrl(path: string, origin: string) {
     .href
 }
 
-export function metadataFor(path: string): Metadata {
-  const page = getPageMeta(path)
+export function metadataFor(
+  path: string,
+  product?: Product,
+  content?: StoreContent,
+): Metadata {
+  const page = getPageMeta(path, product, content)
   const origin = publicOrigin()
   const index = Boolean(origin && page.indexable)
   const url = origin && canonicalUrl(path, origin)
-  const image = page.image ?? '/media/campaign.webp'
+  const image = page.image
   return {
     title: page.title,
     description: page.description,
@@ -47,7 +53,7 @@ export function metadataFor(path: string): Metadata {
             type: 'website',
             locale: 'id_ID',
             siteName: 'L’MOR',
-            images: [new URL(image, origin).href],
+            images: image ? [new URL(image, origin).href] : undefined,
           }
         : undefined,
     twitter:
@@ -56,15 +62,19 @@ export function metadataFor(path: string): Metadata {
             card: 'summary_large_image',
             title: page.title,
             description: page.description,
-            images: [new URL(image, origin).href],
+            images: image ? [new URL(image, origin).href] : undefined,
           }
         : undefined,
   }
 }
 
-export function structuredData(path: string) {
+export function structuredData(
+  path: string,
+  product?: Product,
+  content?: StoreContent,
+) {
   const origin = publicOrigin()
-  const page = getPageMeta(path)
+  const page = getPageMeta(path, product, content)
   if (!origin || !page.indexable) return undefined
   const url = canonicalUrl(path, origin)
   const base = { '@context': 'https://schema.org' }
@@ -87,7 +97,7 @@ export function structuredData(path: string) {
         },
       ],
     }
-  const collection = collections[path as CollectionPath]
+  const collection = content?.collections[path]
   const breadcrumb = [['Beranda', '/']]
   if (path.startsWith('/product/')) breadcrumb.push(['Koleksi', '/catalog'])
   breadcrumb.push([page.name, path])
@@ -104,7 +114,7 @@ export function structuredData(path: string) {
           ? {
               mainEntity: {
                 '@type': 'ItemList',
-                itemListElement: collection.products.map((id, i) => ({
+                itemListElement: (collection.products ?? []).map((id, i) => ({
                   '@type': 'ListItem',
                   position: i + 1,
                   url: canonicalUrl(`/product/${id}`, origin),

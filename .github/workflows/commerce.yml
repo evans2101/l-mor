@@ -1,0 +1,18 @@
+name: Storefront integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run docker:up
+      - run: node scripts/smoke-storefront.mjs
+      - if: failure()
+        run: docker compose --env-file .runtime/docker.env logs --tail=150

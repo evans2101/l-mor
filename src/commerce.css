@@ -1,0 +1,74 @@
+.commerce-page {
+  padding-bottom: 5rem;
+}
+.commerce-panel {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  padding: clamp(12px, 2vw, 24px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.commerce-panel summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.commerce-panel p {
+  margin: 0.5rem 0;
+}
+.account-form {
+  max-width: 460px;
+}
+.commerce-form,
+.commerce-section {
+  display: grid;
+  gap: 12px;
+  margin: 1rem 0;
+}
+.commerce-form label,
+.commerce-fields label {
+  display: grid;
+  gap: 5px;
+}
+.commerce-form input:not([type='checkbox']),
+.commerce-form select,
+.commerce-form textarea,
+.commerce-fields select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--paper);
+}
+.commerce-form .commerce-check {
+  display: flex;
+  gap: 10px;
+}
+.commerce-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.commerce-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 520px) {
+  .commerce-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.order-summary .commerce-form {
+  margin: 0;
+}
+.header-actions .account-nav {
+  min-width: 34px;
+}
+@media (max-width: 420px) {
+  .header-actions .search-nav {
+    display: none;
+  }
+}

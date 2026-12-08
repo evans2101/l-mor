@@ -1,14 +1,9 @@
 import Cart from '../../components/Cart'
-import { metadataFor } from '../../seo'
-import { JsonLd } from '../json-ld'
-
-export const metadata = metadataFor('/cart')
-
-export default function CartPage() {
-  return (
-    <>
-      <JsonLd path="/cart" />
-      <Cart />
-    </>
-  )
+import { viewer } from '../../server/api'
+export const metadata = {
+  title: 'Shopping Bag | L’MOR',
+  robots: { index: false, follow: false },
+}
+export default async function CartPage() {
+  return <Cart signedIn={(await viewer())?.role === 'enduser'} />
 }

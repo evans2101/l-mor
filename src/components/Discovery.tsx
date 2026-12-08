@@ -1,28 +1,19 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
-import { productById } from '../data'
-import {
-  collectionPaths,
-  collections,
-  programPaths,
-  programs,
-  type CollectionPath,
-  type ProgramPath,
-} from '../discovery'
+import { type Product } from '../data'
+import { useContent } from '../content'
 import { translateText as t, useLocale } from '../i18n'
 import { ProductCard } from './Product'
+import { ActionForm } from './CommerceForms'
 
-const whatsapp = process.env.NEXT_PUBLIC_PARTNER_WHATSAPP?.trim() ?? ''
-const canSend = /^[1-9]\d{7,14}$/.test(whatsapp)
-
-export function CollectionLinks({ exclude }: { exclude?: CollectionPath }) {
+export function CollectionLinks({ exclude }: { exclude?: string }) {
   useLocale()
+  const collections = useContent()?.collections ?? {}
   return (
     <div className="category-strip" role="group" aria-label={t('Kategori')}>
-      {collectionPaths
+      {Object.keys(collections)
         .filter((path) => path !== exclude)
         .map((path) => (
           <Link key={path} href={path}>
@@ -43,9 +34,16 @@ function Breadcrumb({ name }: { name: string }) {
   )
 }
 
-export function CollectionLanding({ path }: { path: CollectionPath }) {
+export function CollectionLanding({
+  path,
+  products,
+}: {
+  path: string
+  products: Product[]
+}) {
   useLocale()
-  const page = collections[path]
+  const page = useContent()?.collections[path]
+  if (!page) return null
   return (
     <main className="shell editorial-page discovery-page">
       <Breadcrumb name={page.name} />
@@ -54,9 +52,14 @@ export function CollectionLanding({ path }: { path: CollectionPath }) {
         <p>{t(page.description)}</p>
       </div>
       <div className="catalog-grid">
-        {page.products.map((id) => (
-          <ProductCard key={id} product={productById(id)!} />
-        ))}
+        {products
+          .filter(
+            (product) =>
+              page.products?.includes(product.id) || product.type === page.type,
+          )
+          .map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
       </div>
       <div className="discovery-guide">
         {page.advice.map(([heading, copy]) => (
@@ -66,11 +69,6 @@ export function CollectionLanding({ path }: { path: CollectionPath }) {
           </section>
         ))}
       </div>
-      {path === '/celana-kantor' && (
-        <Link className="text-link" href="/product/oxford-shirt">
-          {t('Padukan dengan Studio Oxford Shirt')} <ArrowRight size={16} />
-        </Link>
-      )}
       <CollectionLinks exclude={path} />
       <Link className="btn btn-dark" href="/catalog">
         {t('Semua koleksi')} <ArrowRight size={16} />
@@ -79,47 +77,12 @@ export function CollectionLanding({ path }: { path: CollectionPath }) {
   )
 }
 
-export function ProgramLanding({ path }: { path: ProgramPath }) {
+export function ProgramLanding({ path }: { path: string }) {
   useLocale()
+  const programs = useContent()?.programs ?? {}
   const program = programs[path]
-  const other = programPaths.find((item) => item !== path)!
-  const [draft, setDraft] = useState<string | null>(null)
-
-  function prepareApplication(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const values = ['name', 'city', 'channel'].map((key) =>
-      String(fields.get(key) ?? '').trim(),
-    )
-    if (values.some((value) => !value)) {
-      const field = event.currentTarget.elements.namedItem('channel')
-      if (field instanceof HTMLTextAreaElement) {
-        field.setCustomValidity(t('Isi kanal jualan yang ingin kamu gunakan.'))
-        field.reportValidity()
-      }
-      return
-    }
-    const message = [
-      t(program.heading),
-      '',
-      `${t('Nama lengkap')}: ${values[0]}`,
-      `${t('Kota')}: ${values[1]}`,
-      `${t('Kanal jualan')}: ${values[2]}`,
-    ].join('\n')
-    setDraft(message)
-  }
-
-  function downloadDraft() {
-    if (!draft) return
-    const url = URL.createObjectURL(
-      new Blob([draft], { type: 'text/plain;charset=utf-8' }),
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `lmor-${path.slice(1)}.txt`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
+  if (!program) return null
+  const others = Object.entries(programs).filter(([key]) => key !== path)
 
   return (
     <main className="shell editorial-page discovery-page">
@@ -127,7 +90,7 @@ export function ProgramLanding({ path }: { path: ProgramPath }) {
       <div className="page-heading">
         <p className="eyebrow">{t('Program kemitraan')}</p>
         <h1>{t(program.heading)}</h1>
-        <p>{t(program.intro)}</p>
+        <p>{t(program.intro ?? program.description)}</p>
       </div>
       <div className="program-layout">
         <section aria-labelledby="program-questions">
@@ -138,79 +101,49 @@ export function ProgramLanding({ path }: { path: ProgramPath }) {
               <p>{t(copy)}</p>
             </details>
           ))}
-          <Link className="text-link" href={other}>
-            {t(programs[other].name)} <ArrowRight size={16} />
-          </Link>
+          {others.map(([key, entry]) => (
+            <Link key={key} className="text-link" href={key}>
+              {t(entry.name)} <ArrowRight size={16} />
+            </Link>
+          ))}
         </section>
-        <form
-          className="program-form"
-          onSubmit={prepareApplication}
-          onChange={() => setDraft(null)}
-        >
-          <h2>{t('Siapkan pendaftaran')}</h2>
-          <p>
-            {t(
-              canSend
-                ? 'Periksa data sebelum membuka WhatsApp untuk menghubungi tim L’MOR.'
-                : 'Kanal pendaftaran resmi belum aktif di situs ini. Kamu bisa mengunduh draf untuk disimpan.',
-            )}
-          </p>
-          <label>
-            {t('Nama lengkap')}
-            <input
-              name="name"
-              autoComplete="name"
-              required
-              pattern=".*\S.*"
-              maxLength={100}
-            />
-          </label>
-          <label>
-            {t('Kota')}
-            <input
-              name="city"
-              autoComplete="address-level2"
-              required
-              pattern=".*\S.*"
-              maxLength={80}
-            />
-          </label>
-          <label>
-            {t('Kanal jualan')}
-            <textarea
-              name="channel"
-              rows={3}
-              required
-              maxLength={300}
-              onInput={(event) => event.currentTarget.setCustomValidity('')}
-              placeholder={t('Contoh: Instagram, marketplace, atau toko fisik')}
-            />
-          </label>
-          <button className="btn btn-dark" type="submit">
-            {t('Siapkan draf')} <ArrowRight size={16} />
-          </button>
-          {draft && (
-            <div className="program-draft">
-              <p role="status">{t('Draf sudah siap dan belum dikirim.')}</p>
-              {canSend ? (
-                <a
-                  className="text-link"
-                  href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(draft)}`}
-                >
-                  {t('Buka WhatsApp')} <ArrowUpRight size={16} />
-                </a>
-              ) : (
-                <button
-                  className="text-link"
-                  type="button"
-                  onClick={downloadDraft}
-                >
-                  {t('Unduh draf pendaftaran')}
-                </button>
-              )}
-            </div>
-          )}
-        </form>
+        <section className="program-form">
+          <h2>Daftar {t(program.name)}</h2>
+          <ActionForm
+            action="partner"
+            label="Kirim pendaftaran"
+            successMessage="Pendaftaran terkirim dan menunggu tinjauan tim L’MOR."
+            payload={(form) => ({ ...Object.fromEntries(form), program: path })}
+          >
+            <label>
+              {t('Nama lengkap')}{' '}
+              <input name="name" autoComplete="name" required maxLength={100} />
+            </label>
+            <label>
+              Email{' '}
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                maxLength={254}
+              />
+            </label>
+            <label>
+              {t('Kota')}{' '}
+              <input
+                name="city"
+                autoComplete="address-level2"
+                required
+                maxLength={80}
+              />
+            </label>
+            <label>
+              {t('Kanal jualan')}{' '}
+              <textarea name="channel" rows={3} required maxLength={300} />
+            </label>
+          </ActionForm>
+        </section>
       </div>
       <div className="program-collections">
         <h2>{t('Koleksi untuk mitra')}</h2>

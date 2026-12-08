@@ -5,7 +5,7 @@ import {
   type HumanPackage,
   type HumanConfig,
 } from './vendor/humanforge/runtime'
-import { productById, type Body, type Selection } from './data'
+import { type Product, type Body, type Selection } from './data'
 import { addGarmentDetails } from './garmentDetails'
 
 let packagePromise: Promise<HumanPackage> | undefined
@@ -199,6 +199,7 @@ export function finishHuman(
   top: Selection,
   bottom: Selection,
   hero: boolean,
+  products: ReadonlyMap<string, Product>,
 ) {
   // Actual MakeHuman shape targets reshape the connected anatomical mesh and all fitted proxies.
   const actualHeight = avatar.metrics().height
@@ -212,9 +213,11 @@ export function finishHuman(
           object.name.startsWith('clothes-lmor_top_') ||
           object.name === 'clothes-lmor_hood',
         selection = upper ? top : bottom
-      const product = productById(selection.id)!,
-        material = object.material as THREE.MeshStandardMaterial
-      material.color.set(product.colors[selection.color].hex)
+      const product = products.get(selection.id)
+      const color = product?.colors[selection.color]
+      if (!product || !color) return
+      const material = object.material as THREE.MeshStandardMaterial
+      material.color.set(color.hex)
       material.side = THREE.DoubleSide
       const ease = upper
         ? selection.id === 'essential-tee'

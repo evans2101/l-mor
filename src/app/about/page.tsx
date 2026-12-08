@@ -1,14 +1,17 @@
+import { content } from '../../server/api'
 import { About } from '../../components/Editorial'
 import { metadataFor } from '../../seo'
 import { JsonLd } from '../json-ld'
 
-export const metadata = metadataFor('/about')
+export async function generateMetadata() {
+  return metadataFor('/about', undefined, (await content()).content)
+}
 
-export default function AboutPage() {
+export default async function AboutPage() {
   return (
     <>
       <JsonLd path="/about" />
-      <About />
+      <About about={(await content()).content.about} />
     </>
   )
 }

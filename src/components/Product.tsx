@@ -4,13 +4,13 @@ import { money } from '../price'
 import { useState } from 'react'
 import { ArrowRight, Heart, Plus, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
-import { imageUrl, products, sizes, type Product, type Size } from '../data'
+import { imageUrl, sizes, type Product, type Size } from '../data'
 import { translateText as t, useLocale } from '../i18n'
 import { useStore } from '../state'
 import Dialog from './Dialog'
 
 function SaveButton({ product }: { product: Product }) {
-  const { state, favorite } = useStore()
+  const { state, favorite, pending } = useStore()
   const saved = state.favorites.includes(product.id)
   const label = saved
     ? `Hapus ${product.name} dari favorit`
@@ -20,6 +20,7 @@ function SaveButton({ product }: { product: Product }) {
       type="button"
       className="favorite-btn icon-btn"
       aria-pressed={saved}
+      disabled={pending}
       aria-label={t(label)}
       onClick={() => favorite(product.id)}
     >
@@ -101,7 +102,16 @@ export function ProductDialog({
   )
 }
 
-export function ProductDetails({ product }: { product: Product }) {
+type Stock = { color: number; size: string; quantity: number }
+export function ProductDetails({
+  product,
+  products,
+  stock,
+}: {
+  product: Product
+  products: Product[]
+  stock: Stock[]
+}) {
   useLocale()
   const paired = products
     .filter((item) => item.category !== product.category)
@@ -115,7 +125,7 @@ export function ProductDetails({ product }: { product: Product }) {
         <span aria-hidden="true">/</span>
         <span>{t(product.name)}</span>
       </div>
-      <ProductForm product={product} />
+      <ProductForm product={product} stock={stock} />
       <section className="pairing">
         <div className="section-heading">
           <h2>{t('Padukan dengan')}</h2>
@@ -133,16 +143,21 @@ export function ProductDetails({ product }: { product: Product }) {
 function ProductForm({
   product,
   onAdd,
+  stock,
 }: {
   product: Product
   onAdd?: () => void
+  stock?: Stock[]
 }) {
   useLocale()
-  const { add } = useStore()
+  const { add, pending, error } = useStore()
   const [color, setColor] = useState(0)
   const [size, setSize] = useState<Size>('M')
   const [added, setAdded] = useState(false)
   const currentColor = product.colors[color]
+  const quantity =
+    stock?.find((item) => item.color === color && item.size === size)
+      ?.quantity ?? 0
   return (
     <div className="product-detail">
       <div className="detail-photo">
@@ -215,20 +230,30 @@ function ProductForm({
             ))}
           </div>
         </fieldset>
+        {stock && (
+          <p>{quantity ? `Stok tersedia: ${quantity}` : 'Varian habis'}</p>
+        )}
         <div className="product-actions">
           <button
             type="button"
             className="btn btn-dark"
+            disabled={pending || (Boolean(stock) && quantity === 0)}
             onClick={() => {
-              add([{ id: product.id, color, size }])
-              setAdded(true)
-              onAdd?.()
+              void add({ id: product.id, color, size, quantity: 1 }).then(
+                (success) => {
+                  if (success) {
+                    setAdded(true)
+                    onAdd?.()
+                  }
+                },
+              )
             }}
           >
             <ShoppingBag size={17} /> {t('Tambah ke bag')}
           </button>
           <SaveButton product={product} />
         </div>
+        {error && <p role="alert">{error}</p>}
         {added && !onAdd && (
           <Link className="text-link" href="/cart">
             {t('Lihat shopping bag')} <ArrowRight size={15} />

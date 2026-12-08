@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { products, defaultBody, defaultTop, defaultBottom } from '../src/data'
+import { defaultBody, defaultTop, defaultBottom } from '../src/data'
 import { humanConfig } from '../src/realisticHuman'
 import { readGlb } from '../src/vendor/humanforge/glb'
 const manifest = JSON.parse(readFileSync('public/human/manifest.json', 'utf8'))
@@ -50,7 +50,13 @@ describe('realistic humans and matching garment assets', () => {
       }
   })
   it('uses independent skinned garment meshes and preserves the original catalog photographs', () => {
-    for (const product of products) {
+    const samples = [
+      { id: 'essential-tee', category: 'tops', image: 'tee-white' },
+      { id: 'oxford-shirt', category: 'tops', image: 'shirt-oxford' },
+      { id: 'straight-denim', category: 'bottoms', image: 'denim' },
+      { id: 'daily-chino', category: 'bottoms', image: 'chino' },
+    ]
+    for (const product of samples) {
       const s = { id: product.id, color: 0, size: 'M' as const }
       const c = humanConfig(
         defaultBody,

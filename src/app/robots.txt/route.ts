@@ -1,6 +1,6 @@
 import { publicOrigin } from '../../seo'
 
-export const dynamic = 'force-static'
+export const dynamic = 'force-dynamic'
 export function GET() {
   const origin = publicOrigin()
   return new Response(

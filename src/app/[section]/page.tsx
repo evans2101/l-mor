@@ -1,35 +1,26 @@
+import { catalog, content } from '../../server/api'
 import { notFound } from 'next/navigation'
 import { CollectionLanding, ProgramLanding } from '../../components/Discovery'
-import { collectionPaths, programPaths } from '../../discovery'
 import { metadataFor } from '../../seo'
 import { JsonLd } from '../json-ld'
 
 type Props = { params: Promise<{ section: string }> }
-export const dynamicParams = false
-export function generateStaticParams() {
-  return [...collectionPaths, ...programPaths].map((path) => ({
-    section: path.slice(1),
-  }))
-}
 export async function generateMetadata({ params }: Props) {
-  return metadataFor('/' + (await params).section)
+  const path = '/' + (await params).section
+  return metadataFor(path, undefined, (await content()).content)
 }
-
 export default async function SectionPage({ params }: Props) {
   const path = '/' + (await params).section
-  const collection = collectionPaths.find((value) => value === path)
-  const program = programPaths.find((value) => value === path)
-  const content = collection ? (
-    <CollectionLanding path={collection} />
-  ) : program ? (
-    <ProgramLanding key={program} path={program} />
-  ) : (
-    notFound()
-  )
+  const { content: data } = await content()
+  if (!data.collections[path] && !data.programs[path]) notFound()
   return (
     <>
       <JsonLd path={path} />
-      {content}
+      {data.collections[path] ? (
+        <CollectionLanding path={path} products={await catalog()} />
+      ) : (
+        <ProgramLanding key={path} path={path} />
+      )}
     </>
   )
 }

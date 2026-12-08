@@ -184,19 +184,20 @@ test('retail landings link to actual collection products', async ({ page }) => {
   }
 })
 
-test('program enrollment prepares separate drafts without claiming a submission', async ({
-  page,
-}) => {
+test('program enrollment submits through the API', async ({ page }) => {
   await page.goto('/join-reseller/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Join reseller L’MOR',
   )
   await page.getByRole('textbox', { name: 'Nama lengkap' }).fill('Calon Mitra')
+  await page
+    .getByRole('textbox', { name: 'Email' })
+    .fill(`mitra-${Date.now()}@example.test`)
   await page.getByRole('textbox', { name: 'Kota' }).fill('Jakarta')
   await page.getByRole('textbox', { name: 'Kanal jualan' }).fill('Toko online')
-  await page.getByRole('button', { name: 'Siapkan draf' }).click()
+  await page.getByRole('button', { name: 'Kirim pendaftaran' }).click()
   await expect(
-    page.getByText('Draf sudah siap dan belum dikirim.'),
+    page.getByText('Pendaftaran terkirim dan menunggu tinjauan tim L’MOR.'),
   ).toBeVisible()
   await page
     .locator('.program-layout')

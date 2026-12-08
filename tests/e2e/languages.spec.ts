@@ -7,7 +7,7 @@ test('language and bag persist through the editorial collection flow', async ({
   const remoteRequests: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('request', (request) => {
-    if (!request.url().startsWith('http://127.0.0.1:5173'))
+    if (!request.url().startsWith('http://localhost:5183'))
       remoteRequests.push(request.url())
   })
   await page.goto('/')
@@ -32,10 +32,8 @@ test('language and bag persist through the editorial collection flow', async ({
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
   await expect(page.locator('.cart-item')).toHaveCount(1)
   await page.locator('.language-select').selectOption('en')
-  await page.getByRole('button', { name: 'Continue to checkout' }).click()
-  await expect(page.locator('dialog')).toContainText(
-    'No transaction takes place.',
-  )
+  await page.locator('a[href="/account/?from=cart"]').click()
+  await expect(page).toHaveURL(/account\/\?from=cart/)
   expect(errors).toEqual([])
   expect(remoteRequests).toEqual([])
 })

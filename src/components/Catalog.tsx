@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { products, type Product } from '../data'
+import { type Product } from '../data'
 import { translateText as t, useLocale } from '../i18n'
 import { useStore } from '../state'
 import { ProductCard, ProductDialog } from './Product'
@@ -15,7 +15,6 @@ const categories = [
   ['tops', 'Baju'],
   ['bottoms', 'Celana'],
 ]
-const maximumPrice = 600000
 
 function CatalogQuery({ onChange }: { onChange: (query: string) => void }) {
   const query = useSearchParams().toString()
@@ -23,7 +22,7 @@ function CatalogQuery({ onChange }: { onChange: (query: string) => void }) {
   return null
 }
 
-export default function Catalog() {
+export default function Catalog({ products }: { products: Product[] }) {
   useLocale()
   const { state } = useStore()
   const [locationQuery, setLocationQuery] = useState('')
@@ -44,6 +43,10 @@ export default function Catalog() {
   const gender = params.get('fit') ?? 'all'
   const query = params.get('q') ?? ''
   const sort = params.get('sort') ?? 'featured'
+  const maximumPrice = products.reduce(
+    (max, item) => Math.max(max, item.price),
+    0,
+  )
   const maxPrice = Number(params.get('max')) || maximumPrice
   const savedOnly = params.get('saved') === '1'
   const shouldFocus = params.get('search') === '1'

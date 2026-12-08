@@ -1,0 +1,101 @@
+import { cache } from 'react'
+import { headers } from 'next/headers'
+import type { Product, Size } from '../data'
+import type { ContentDocument } from '../content'
+import type { OrderStatus } from '../shop'
+
+export type User = {
+  id: string
+  name: string
+  email: string
+  role: 'enduser' | 'superadmin'
+}
+export type VariantStock = { color: number; size: string; quantity: number }
+export type Entry = {
+  product: Product
+  active: boolean
+  revision: number
+  stock: VariantStock[]
+}
+export type Item = { id: string; color: number; size: Size; quantity: number }
+export type Basket = {
+  cart: Item[]
+  favorites: string[]
+  products: Product[]
+  unavailable: boolean
+  subtotal: number
+  shipping: number
+  total: number
+}
+export type Order = {
+  id: string
+  email?: string
+  created: number
+  status: OrderStatus
+  total: number
+  subtotal: number
+  shipping: number
+  address: {
+    recipient: string
+    phone: string
+    city: string
+    postcode: string
+    street: string
+  }
+  lines: (Item & { name: string; colorName: string; price: number })[]
+}
+export type Audit = {
+  id: number
+  actor: string
+  action: string
+  target: string
+  details: string
+  created: number
+}
+export type Partner = {
+  id: string
+  program: string
+  name: string
+  email: string
+  city: string
+  channel: string
+  status: string
+}
+export function apiURL(path: string) {
+  return new URL(path, process.env.LMOR_API_URL || 'http://127.0.0.1:8080')
+}
+async function get<T>(
+  path: string,
+  privateData = false,
+  allowMissing = false,
+): Promise<T> {
+  const cookie = privateData ? (await headers()).get('cookie') : null
+  const response = await fetch(apiURL('/api/shop/' + path), {
+    cache: 'no-store',
+    redirect: 'error',
+    headers: cookie ? { cookie } : undefined,
+    signal: AbortSignal.timeout(8000),
+  })
+  if (allowMissing && response.status === 404) return null as T
+  if (!response.ok) throw new Error('API L’MOR tidak bisa memuat data.')
+  return response.json()
+}
+
+export const content = cache(() => get<ContentDocument>('content'))
+export const catalog = cache(() => get<Product[]>('catalog'))
+export const product = cache((id: string) =>
+  get<{ product: Product; stock: VariantStock[] } | null>(
+    'product?id=' + encodeURIComponent(id),
+    false,
+    true,
+  ),
+)
+export const viewer = cache(
+  async () => (await get<{ user: User | null }>('account', true)).user,
+)
+export const accountOrders = () => get<Order[]>('orders', true)
+export const adminOrders = () => get<Order[]>('admin-orders', true)
+export const adminCatalog = () => get<Entry[]>('admin-catalog', true)
+export const adminMedia = () => get<string[]>('admin-media', true)
+export const adminAudit = () => get<Audit[]>('admin-audit', true)
+export const adminPartners = () => get<Partner[]>('admin-partners', true)

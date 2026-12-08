@@ -1,28 +1,20 @@
-# L’MOR
+# L’MOR Commerce
 
-Storefront editorial berbasis Next.js App Router. Katalog, halaman produk, lookbook, dan halaman kemitraan diprarender menjadi HTML. Favorit dan shopping bag tersimpan di browser.
+Storefront Next.js dengan [API Go dan PostgreSQL](https://github.com/evans2101/l-mor-be). Katalog, stok, harga, hero, lookbook, ongkir, program kemitraan, favorit, keranjang, dan pesanan dibaca dari API. Data awal disimpan dalam PostgreSQL saat pemasangan pertama.
 
-## Localhost dan GitHub
+## Docker Desktop
 
-Gunakan Node.js 22.12+ dan akun GitHub yang memiliki akses tulis ke `evans2101/l-mor`.
+Jalankan `npm run docker:up` dari direktori frontend. Skrip mengambil checkout backend jika belum tersedia. Gunakan `LMOR_BACKEND_CONTEXT` jika checkout backend berada di lokasi lain.
 
-```sh
-npm install --no-package-lock
-npm run sync:setup
-npm run dev:sync
-```
+- Storefront — http://localhost:5183/
+- Akun — http://localhost:5183/account/
+- Dashboard — http://localhost:5183/admin/
+- Health — http://localhost:5183/api/health/
 
-Buka http://localhost:5173. Untuk port lain gunakan `npm run dev:sync -- --port 5174`. Fast Refresh menampilkan perubahan yang disimpan di folder kerja. Setelah setup di setiap clone, setiap commit lokal dipush ke cabang yang sama di origin. Saat server sinkronisasi berjalan, ia memeriksa GitHub setiap 20 detik. Pembaruan fast-forward ditarik jika working tree bersih. Server dimulai ulang saat dependensi berubah. Jika riwayat bercabang, Git meminta merge biasa.
+Bootstrap menyimpan kredensial lokal pada `.runtime/docker.env` dengan izin 0600. Superadmin masuk dengan email, password, dan kode TOTP dari autentikator (SHA-1, enam digit, interval 30 detik). Gunakan `LMOR_ADMIN_TOTP` untuk menyiapkan autentikator. Bagian Konten di dashboard menerima dokumen JSON yang dapat disunting. Pendaftaran reseller dan dropshipper masuk ke bagian Kemitraan dan diproses oleh superadmin.
 
-## Build dan SEO
+Pada checkout GitHub yang bersih, `npm run sync:setup` mengaktifkan push setelah commit frontend. `npm run docker:sync` menarik pembaruan fast-forward dari kedua repo dan membangun ulang Compose saat ada commit baru.
 
-```sh
-npm test
-npm run build
-```
+PostgreSQL memakai volume `postgres-data`. Backup database dan `LMOR_DATA_KEY` bersama-sama. Database SQLite lama berada di volume terpisah dan belum diimpor. Checkout memakai konfirmasi pembayaran manual.
 
-Build menghasilkan `out/`. Sajikan folder ini di root domain melalui hosting yang mendukung index direktori dan `404.html`. Tetapkan `SITE_URL` ke origin HTTPS resmi L’MOR untuk mengaktifkan canonical, Open Graph, JSON-LD, dan daftar URL sitemap. Build tanpa domain menandai halaman sebagai `noindex`. Checkout tetap demo dan dikecualikan dari sitemap.
-
-Set `NEXT_PUBLIC_PARTNER_WHATSAPP` ke nomor WhatsApp resmi dalam format kode negara tanpa tanda plus. Nilai lama `VITE_PARTNER_WHATSAPP` perlu dipindahkan ke variabel baru. Form reseller dan dropshipper menawarkan draf untuk diunduh ketika nomor belum dikonfigurasi.
-
-Foto produk WebP ada di `public/media/`. Riset 20.000 keyword dapat dibuat ulang dengan `python3 scripts/generate-keywords-20000.py`. Atribusi aset ada di [THIRD_PARTY_ASSETS.md](./THIRD_PARTY_ASSETS.md).
+Publikasikan di HTTPS dengan `APP_ORIGIN` yang sama dengan origin toko. Tetapkan `SITE_URL` di runtime frontend untuk canonical, sitemap dan metadata publik. Tetapkan `LMOR_API_URL` dengan origin internal API jika memakai runtime terpisah. Atribusi foto ada di [THIRD_PARTY_ASSETS.md](./THIRD_PARTY_ASSETS.md).
