@@ -224,6 +224,7 @@ const discounted = (await get('product/?id=essential-tee')).product
 assert.equal(discounted.salePrice, entry.product.price - discount)
 assert.equal(discounted.unitCost, undefined)
 const adminSession = cookie
+cookie = ''
 await post('login', { email: customer.email, password: customer.password })
 const discountedBasket = await post('basket', { action: 'add', ...item })
 assert.equal(discountedBasket.subtotal, discounted.salePrice)
