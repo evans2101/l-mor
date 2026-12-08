@@ -41,49 +41,6 @@ assert.match(await request('/catalog/'), /Essential Oversized Tee/)
 assert.match(await request('/product/essential-tee/'), /Stok tersedia/)
 assert.match(await request('/join-reseller/'), /Kirim pendaftaran/)
 assert.match(await request('/join-dropshipper/'), /Kirim pendaftaran/)
-const item = { id: 'essential-tee', color: 0, size: 'M', quantity: 1 }
-const backpack = await post('basket', { action: 'add', ...item })
-assert.deepEqual(backpack.cart, [item])
-const customer = {
-  name: 'Pelanggan Uji',
-  email: `test-${randomUUID()}@example.test`,
-  password: `test-only-${randomUUID()}`,
-}
-assert.equal((await post('register', customer, 201)).role, 'enduser')
-assert.equal((await get('account/')).user.email, customer.email)
-const basket = await get('basket/')
-assert.deepEqual(basket.cart, [item])
-await get('admin-catalog/', 403)
-await get('admin-finance/', 403)
-const checkout = {
-  items: [item],
-  total: basket.total,
-  requestId: randomUUID(),
-  address: {
-    recipient: 'Pelanggan Uji',
-    city: 'Jakarta',
-    postcode: '11210',
-    phone: '081222333444',
-    street: 'Jalan Pengujian No. 10',
-  },
-}
-const order = await post('checkout', checkout)
-assert.equal((await post('checkout', checkout)).id, order.id)
-assert.equal((await get('orders/'))[0].id, order.id)
-assert.equal((await get('basket/')).cart.length, 0)
-const application = await post(
-  'partner',
-  {
-    program: '/join-reseller',
-    name: 'Calon Mitra',
-    email: customer.email,
-    city: 'Jakarta',
-    channel: 'Marketplace',
-  },
-  201,
-)
-await post('logout', {})
-assert.equal((await get('account/')).user, null)
 const env = Object.fromEntries(
   readFileSync('.runtime/docker.env', 'utf8')
     .split('\n')
@@ -118,6 +75,106 @@ assert.equal(
   (await post('login', { ...admin, otp: otp(env.LMOR_ADMIN_TOTP) })).role,
   'superadmin',
 )
+const adminSession = cookie
+const picture = new FormData()
+picture.set(
+  'photo',
+  new Blob(
+    [
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC',
+        'base64',
+      ),
+    ],
+    { type: 'image/png' },
+  ),
+  'test-only.png',
+)
+const uploaded = await fetch(root + '/api/admin-media/?purpose=payment', {
+  method: 'POST',
+  headers: { origin: root, cookie: adminSession },
+  body: picture,
+})
+assert.equal(uploaded.status, 201, await uploaded.text())
+cookie = ''
+const item = { id: 'essential-tee', color: 0, size: 'M', quantity: 1 }
+const backpack = await post('basket', { action: 'add', ...item })
+assert.deepEqual(backpack.cart, [item])
+const customer = {
+  name: 'Pelanggan Uji',
+  phone: '081222333444',
+  email: `test-${randomUUID()}@example.test`,
+  password: `test-only-${randomUUID()}`,
+}
+assert.equal((await post('register', customer, 201)).role, 'enduser')
+assert.equal((await get('account/')).user.email, customer.email)
+await post('customer-profile', { name: customer.name, phone: '081298765432' })
+assert.equal((await get('account/')).user.phone, '081298765432')
+assert.match(await request('/account/'), /Navigasi akun pelanggan/)
+const basket = await get('basket/')
+assert.deepEqual(basket.cart, [item])
+await get('admin-catalog/', 403)
+await get('admin-finance/', 403)
+const checkout = {
+  items: [item],
+  total: basket.total,
+  requestId: randomUUID(),
+  address: {
+    recipient: 'Pelanggan Uji',
+    city: 'Jakarta',
+    postcode: '11210',
+    phone: '081222333444',
+    street: 'Jalan Pengujian No. 10',
+  },
+}
+await post('customer-address', {
+  label: 'Rumah',
+  ...checkout.address,
+  default: true,
+})
+const [address] = await get('customer-addresses/')
+assert.equal(address.default, true)
+checkout.addressID = address.id
+delete checkout.address
+const order = await post('checkout', checkout)
+assert.equal((await post('checkout', checkout)).id, order.id)
+assert.equal((await get('orders/'))[0].id, order.id)
+assert.equal((await get('basket/')).cart.length, 0)
+const customerSession = cookie
+assert.equal(
+  (
+    await fetch(root + `/api/shop/payment-qr/?order=${order.id}`, {
+      headers: { cookie: customerSession },
+    })
+  ).headers.get('content-type'),
+  'image/png',
+)
+cookie = adminSession
+assert.equal((await get('admin-payment-alerts/')).unsubmitted, 1)
+assert.equal((await get('admin-orders/?payment=waiting'))[0].id, order.id)
+await post('order', { id: order.id, status: 'confirmed' }, 409)
+cookie = customerSession
+await post('claim-payment', { id: order.id })
+await post('claim-payment', { id: order.id })
+assert.equal((await get('loyalty/')).balance, 0)
+cookie = adminSession
+assert.equal((await get('admin-payment-alerts/')).submitted, 1)
+assert.equal((await get('admin-orders/?payment=submitted'))[0].id, order.id)
+cookie = customerSession
+const application = await post(
+  'partner',
+  {
+    program: '/join-reseller',
+    name: 'Calon Mitra',
+    email: customer.email,
+    city: 'Jakarta',
+    channel: 'Marketplace',
+  },
+  201,
+)
+await post('logout', {})
+assert.equal((await get('account/')).user, null)
+cookie = adminSession
 const dashboard = await request('/admin/')
 assert.match(dashboard, /Ringkasan operasional/)
 assert.match(dashboard, /aria-label="Modul superadmin"/)
@@ -223,7 +280,6 @@ await post('product', {
 const discounted = (await get('product/?id=essential-tee')).product
 assert.equal(discounted.salePrice, entry.product.price - discount)
 assert.equal(discounted.unitCost, undefined)
-const adminSession = cookie
 cookie = ''
 await post('login', { email: customer.email, password: customer.password })
 const discountedBasket = await post('basket', { action: 'add', ...item })
@@ -236,6 +292,7 @@ const discountedOrder = await post('checkout', {
 })
 assert.equal(discountedOrder.lines[0].price, discounted.salePrice)
 assert.equal(discountedOrder.lines[0].listPrice, entry.product.price)
+await post('claim-payment', { id: discountedOrder.id })
 cookie = adminSession
 const updated = (await get('admin-catalog/')).find(
   (row) => row.product.id === item.id,
@@ -277,6 +334,25 @@ await post('finance-void', {
   reason: 'Batalkan biaya pengujian',
 })
 assert.equal((await get('admin-finance/')).netProfit, recognized.netProfit)
+cookie = ''
+await post('login', { email: customer.email, password: customer.password })
+const earned = Math.floor(discountedOrder.subtotal / 100)
+assert.equal((await get('loyalty/')).balance, earned)
+const basketWithPoints = await post('basket', { action: 'add', ...item })
+const pointsOrder = await post('checkout', {
+  ...checkout,
+  requestId: randomUUID(),
+  total: basketWithPoints.total - 100,
+  points: 100,
+})
+assert.equal(pointsOrder.pointsUsed, 100)
+assert.equal((await get('loyalty/')).balance, earned - 100)
+cookie = adminSession
+await post('order', { id: pointsOrder.id, status: 'cancelled' })
+cookie = ''
+await post('login', { email: customer.email, password: customer.password })
+assert.equal((await get('loyalty/')).balance, earned)
+cookie = adminSession
 const document = await get('content/')
 const changed = structuredClone(document)
 changed.content.hero.title = 'Koleksi Pengujian Terkini'

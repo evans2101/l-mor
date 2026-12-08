@@ -93,6 +93,20 @@ export function AuthForm({ fromCart }: { fromCart: boolean }) {
             <input name="name" required maxLength={100} autoComplete="name" />
           </label>
         )}
+        {register && (
+          <label>
+            Nomor HP
+            <input
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              required
+              minLength={8}
+              maxLength={24}
+            />
+          </label>
+        )}
         <label>
           Email
           <input

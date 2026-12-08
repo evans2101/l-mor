@@ -1,17 +1,18 @@
 'use client'
 
 import { useId, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { ChevronRight, ImagePlus, Plus, X } from 'lucide-react'
 import { imageUrl } from '../../data'
 import { salePrice } from '../../price'
 import type { Audit, Entry, Order, Partner } from '../../server/api'
-import { orderLabels } from '../../shop'
+import { orderLabel, orderLabels } from '../../shop'
+import { PaymentQRSettings } from './Payments'
 import { ActionForm } from '../CommerceForms'
 import { ProductEditor, StockEditor, Upload } from './Editors'
 import {
   Empty,
   LOW_STOCK,
-  OrderTag,
   SearchField,
   Table,
   Tag,
@@ -296,159 +297,211 @@ export function Catalog({
   )
 }
 
-export function Orders({ orders }: { orders: Order[] }) {
+export function Orders({
+  orders,
+  filter = 'all',
+}: {
+  orders: Order[]
+  filter?: string
+}) {
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState('all')
+  const router = useRouter()
   const [active, setActive] = useState<string | null>(null)
-  const visible = orders.filter(
-    (order) =>
-      (status === 'all' || order.status === status) &&
-      `${order.id} ${order.address.recipient} ${order.email ?? ''}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+  const visible = orders.filter((order) =>
+    `${order.id} ${order.address.recipient} ${order.email ?? ''}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
   )
   const order = orders.find((item) => item.id === active)
   return (
-    <section className="admin-card">
-      <div className="admin-toolbar">
-        <SearchField
-          label="Cari pesanan atau pelanggan"
-          value={query}
-          onChange={setQuery}
-        />
-        <select
-          className="admin-select"
-          aria-label="Status pesanan"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          <option value="all">Semua status</option>
-          {Object.entries(orderLabels).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
-      {visible.length ? (
-        <Table
-          headers={[
-            { text: 'Pesanan' },
-            { text: 'Tanggal', className: 'admin-hide-small' },
-            { text: 'Status' },
-            { text: 'Total' },
-            { text: 'Aksi' },
-          ]}
-        >
-          {visible.map((item) => (
-            <tr key={item.id}>
-              <td>
-                <strong>#{item.id.slice(0, 8).toUpperCase()}</strong>
-                <small>{item.address.recipient}</small>
-              </td>
-              <td className="admin-hide-small">{dateLabel(item.created)}</td>
-              <td>
-                <OrderTag status={item.status} />
-              </td>
-              <td>{rupiah.format(item.total)}</td>
-              <td>
-                <RowAction label="Detail" onClick={() => setActive(item.id)} />
-              </td>
-            </tr>
-          ))}
-        </Table>
-      ) : (
-        <Empty
-          title={
-            orders.length ? 'Pesanan tidak ditemukan' : 'Belum ada pesanan'
-          }
-          text={
-            orders.length
-              ? 'Coba ubah pencarian atau status.'
-              : 'Pesanan akan muncul setelah pelanggan menyelesaikan checkout.'
-          }
-        />
-      )}
-      {order && (
-        <Sheet
-          title={`Pesanan #${order.id.slice(0, 8).toUpperCase()}`}
-          description={dateLabel(order.created)}
-          close={() => setActive(null)}
-        >
-          <OrderTag status={order.status} />
-          <dl className="admin-detail-list">
-            <div>
-              <dt>Penerima</dt>
-              <dd>{order.address.recipient}</dd>
-            </div>
-            <div>
-              <dt>Kontak</dt>
-              <dd>
-                {order.email}
-                <br />
-                {order.address.phone}
-              </dd>
-            </div>
-            <div>
-              <dt>Alamat</dt>
-              <dd>
-                {order.address.street}, {order.address.city},{' '}
-                {order.address.postcode}
-              </dd>
-            </div>
-          </dl>
-          <Table headers={[{ text: 'Produk' }, { text: 'Total' }]}>
-            {order.lines.map((line) => (
-              <tr key={`${line.id}:${line.color}:${line.size}`}>
+    <>
+      <PaymentQRSettings />
+      <section className="admin-card">
+        <div className="admin-toolbar">
+          <SearchField
+            label="Cari pesanan atau pelanggan"
+            value={query}
+            onChange={setQuery}
+          />
+          <select
+            className="admin-select"
+            aria-label="Status pesanan"
+            value={filter}
+            onChange={(event) =>
+              router.push(
+                event.target.value === 'all'
+                  ? '/admin/pesanan/'
+                  : '/admin/pesanan/?' +
+                      new URLSearchParams({ payment: event.target.value }),
+              )
+            }
+          >
+            <option value="all">Semua status</option>
+            <option value="submitted">Dikonfirmasi pelanggan</option>
+            <option value="waiting">Belum konfirmasi</option>
+            {Object.entries(orderLabels).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        {visible.length ? (
+          <Table
+            headers={[
+              { text: 'Pesanan' },
+              { text: 'Tanggal', className: 'admin-hide-small' },
+              { text: 'Status' },
+              { text: 'Total' },
+              { text: 'Aksi' },
+            ]}
+          >
+            {visible.map((item) => (
+              <tr key={item.id}>
                 <td>
-                  <strong>{line.name}</strong>
-                  <small>
-                    {line.colorName} · {line.size} × {line.quantity}
-                  </small>
+                  <strong>#{item.id.slice(0, 8).toUpperCase()}</strong>
+                  <small>{item.address.recipient}</small>
                 </td>
-                <td>{rupiah.format(line.price * line.quantity)}</td>
+                <td className="admin-hide-small">{dateLabel(item.created)}</td>
+                <td>
+                  <Tag
+                    tone={
+                      item.status === 'pending' && item.buyerConfirmed
+                        ? 'warning'
+                        : item.status === 'confirmed'
+                          ? 'success'
+                          : 'neutral'
+                    }
+                  >
+                    {orderLabel(item)}
+                  </Tag>
+                </td>
+                <td>{rupiah.format(item.total)}</td>
+                <td>
+                  <RowAction
+                    label="Detail"
+                    onClick={() => setActive(item.id)}
+                  />
+                </td>
               </tr>
             ))}
           </Table>
-          <dl className="admin-detail-list admin-totals">
-            <div>
-              <dt>Subtotal</dt>
-              <dd>{rupiah.format(order.subtotal)}</dd>
-            </div>
-            <div>
-              <dt>Ongkir</dt>
-              <dd>{rupiah.format(order.shipping)}</dd>
-            </div>
-            <div>
-              <dt>Total</dt>
-              <dd>
-                <strong>{rupiah.format(order.total)}</strong>
-              </dd>
-            </div>
-          </dl>
-          {(order.status === 'pending' || order.status === 'confirmed') && (
-            <ActionForm
-              key={order.status}
-              action="order"
-              label="Simpan status"
-              payload={(form) => ({ id: order.id, status: form.get('status') })}
+        ) : (
+          <Empty
+            title={
+              orders.length ? 'Pesanan tidak ditemukan' : 'Belum ada pesanan'
+            }
+            text={
+              orders.length
+                ? 'Coba ubah pencarian atau status.'
+                : 'Pesanan akan muncul setelah pelanggan menyelesaikan checkout.'
+            }
+          />
+        )}
+        {order && (
+          <Sheet
+            title={`Pesanan #${order.id.slice(0, 8).toUpperCase()}`}
+            description={dateLabel(order.created)}
+            close={() => setActive(null)}
+          >
+            <Tag
+              tone={
+                order.status === 'pending' && order.buyerConfirmed
+                  ? 'warning'
+                  : order.status === 'confirmed'
+                    ? 'success'
+                    : 'neutral'
+              }
             >
-              <label>
-                Status berikutnya
-                <select name="status">
-                  {order.status === 'pending' ? (
-                    <option value="confirmed">Konfirmasi</option>
-                  ) : (
-                    <option value="shipped">Tandai dikirim</option>
-                  )}
-                  <option value="cancelled">Batalkan pesanan</option>
-                </select>
-              </label>
-            </ActionForm>
-          )}
-        </Sheet>
-      )}
-    </section>
+              {orderLabel(order)}
+            </Tag>
+            <dl className="admin-detail-list">
+              <div>
+                <dt>Penerima</dt>
+                <dd>{order.address.recipient}</dd>
+              </div>
+              <div>
+                <dt>Kontak</dt>
+                <dd>
+                  {order.email}
+                  <br />
+                  {order.address.phone}
+                </dd>
+              </div>
+              <div>
+                <dt>Alamat</dt>
+                <dd>
+                  {order.address.street}, {order.address.city},{' '}
+                  {order.address.postcode}
+                </dd>
+              </div>
+            </dl>
+            <Table headers={[{ text: 'Produk' }, { text: 'Total' }]}>
+              {order.lines.map((line) => (
+                <tr key={`${line.id}:${line.color}:${line.size}`}>
+                  <td>
+                    <strong>{line.name}</strong>
+                    <small>
+                      {line.colorName} · {line.size} × {line.quantity}
+                    </small>
+                  </td>
+                  <td>{rupiah.format(line.price * line.quantity)}</td>
+                </tr>
+              ))}
+            </Table>
+            <dl className="admin-detail-list admin-totals">
+              <div>
+                <dt>Subtotal</dt>
+                <dd>{rupiah.format(order.subtotal)}</dd>
+              </div>
+              <div>
+                <dt>Ongkir</dt>
+                <dd>{rupiah.format(order.shipping)}</dd>
+              </div>
+              {order.pointsUsed > 0 && (
+                <div>
+                  <dt>Potongan poin</dt>
+                  <dd>−{rupiah.format(order.pointsUsed)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Total</dt>
+                <dd>
+                  <strong>{rupiah.format(order.total)}</strong>
+                </dd>
+              </div>
+            </dl>
+            {(order.status === 'pending' || order.status === 'confirmed') && (
+              <ActionForm
+                key={order.status}
+                action="order"
+                label="Simpan status"
+                payload={(form) => ({
+                  id: order.id,
+                  status: form.get('status'),
+                })}
+              >
+                <label>
+                  Status berikutnya
+                  <select name="status" required defaultValue="">
+                    <option value="" disabled>
+                      Pilih tindakan
+                    </option>
+                    {order.status === 'pending' && order.buyerConfirmed && (
+                      <option value="confirmed">Verifikasi dana masuk</option>
+                    )}
+                    {order.status === 'confirmed' && (
+                      <option value="shipped">Tandai dikirim</option>
+                    )}
+                    <option value="cancelled">Batalkan pesanan</option>
+                  </select>
+                </label>
+              </ActionForm>
+            )}
+          </Sheet>
+        )}
+      </section>
+    </>
   )
 }
 

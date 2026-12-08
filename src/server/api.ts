@@ -9,6 +9,7 @@ export type User = {
   name: string
   email: string
   role: 'enduser' | 'superadmin'
+  phone?: string
 }
 export type VariantStock = { color: number; size: string; quantity: number }
 export type Entry = {
@@ -32,6 +33,9 @@ export type Order = {
   email?: string
   created: number
   status: OrderStatus
+  buyerConfirmed: boolean
+  pointsUsed: number
+  pointsEarned: number
   total: number
   subtotal: number
   shipping: number
@@ -94,7 +98,12 @@ export const viewer = cache(
   async () => (await get<{ user: User | null }>('account', true)).user,
 )
 export const accountOrders = () => get<Order[]>('orders', true)
-export const adminOrders = () => get<Order[]>('admin-orders', true)
+export const adminOrders = (filter = '') =>
+  get<Order[]>(
+    'admin-orders' +
+      (filter ? '?' + new URLSearchParams({ payment: filter }) : ''),
+    true,
+  )
 export const adminCatalog = () => get<Entry[]>('admin-catalog', true)
 export const adminMedia = () => get<string[]>('admin-media', true)
 export const adminAudit = () => get<Audit[]>('admin-audit', true)
@@ -137,3 +146,21 @@ export const adminFinance = (period?: { from: string; to: string }) =>
     'admin-finance' + (period ? '?' + new URLSearchParams(period) : ''),
     true,
   )
+
+export type SavedAddress = Order['address'] & {
+  id: string
+  label: string
+  default: boolean
+}
+export type Loyalty = {
+  balance: number
+  entries: {
+    order: string
+    action: 'earn' | 'redeem' | 'return' | 'reverse'
+    amount: number
+    created: number
+  }[]
+}
+export const savedAddresses = () =>
+  get<SavedAddress[]>('customer-addresses', true)
+export const loyalty = () => get<Loyalty>('loyalty', true)

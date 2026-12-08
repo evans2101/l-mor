@@ -980,3 +980,22 @@
   max-height: 430px;
   overflow-y: auto;
 }
+
+.admin-payment-settings {
+  margin-bottom: 16px;
+}
+.admin-payment-settings summary {
+  cursor: pointer;
+  padding: 14px;
+  font-weight: 700;
+}
+.admin-payment-settings-body {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 0 14px 14px;
+}
+.admin-payment-settings-body img {
+  object-fit: contain;
+}

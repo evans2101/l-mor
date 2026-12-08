@@ -1,70 +1,69 @@
 import Link from 'next/link'
 import { AuthForm, Logout } from '../../components/CommerceForms'
-import { viewer, accountOrders } from '../../server/api'
-import { orderLabels } from '../../shop'
+import {
+  CustomerAccount,
+  type CustomerTab,
+} from '../../components/CustomerAccount'
+import {
+  viewer,
+  accountOrders,
+  savedAddresses,
+  loyalty,
+} from '../../server/api'
+import './account.css'
 
 export const metadata = {
   title: 'Akun | L’MOR',
   robots: { index: false, follow: false },
 }
-const money = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-})
+
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string }>
+  searchParams: Promise<{ from?: string; tab?: string; order?: string }>
 }) {
-  const user = await viewer()
-  const params = await searchParams
-  const orders = user?.role === 'enduser' ? await accountOrders() : []
+  const [user, params] = await Promise.all([viewer(), searchParams])
+  if (user?.role === 'enduser') {
+    const tab: CustomerTab =
+      params.tab === 'pesanan' ||
+      params.tab === 'alamat' ||
+      params.tab === 'poin' ||
+      params.tab === 'profil'
+        ? params.tab
+        : 'ringkasan'
+    const [orders, addresses, points] = await Promise.all([
+      tab === 'ringkasan' || tab === 'pesanan' ? accountOrders() : [],
+      tab === 'alamat' ? savedAddresses() : [],
+      tab === 'ringkasan' || tab === 'poin'
+        ? loyalty()
+        : { balance: 0, entries: [] },
+    ])
+    return (
+      <CustomerAccount
+        key={`${tab}:${params.order ?? ''}`}
+        user={user}
+        tab={tab}
+        orders={orders}
+        addresses={addresses}
+        loyalty={points}
+        selectedOrder={params.order}
+      />
+    )
+  }
   return (
     <main className="shell commerce-page">
       <div className="page-heading">
         <h1>Akun L’MOR.</h1>
-        {user && (
-          <p>
-            {user.name} · {user.email}
-          </p>
-        )}
       </div>
-      {!user ? (
-        <AuthForm fromCart={params.from === 'cart'} />
-      ) : (
+      {user ? (
         <>
-          {user.role === 'superadmin' ? (
-            <Link href="/admin/" className="btn btn-dark">
-              Dashboard Superadmin
-            </Link>
-          ) : (
-            <section className="commerce-section">
-              <h2>Pesanan saya</h2>
-              {orders.length ? (
-                orders.map((order) => (
-                  <details key={order.id} className="commerce-panel">
-                    <summary>
-                      {order.id.slice(0, 8)} · {orderLabels[order.status]} ·{' '}
-                      {money.format(order.total)}
-                    </summary>
-                    <ul>
-                      {order.lines.map((item) => (
-                        <li key={`${item.id}:${item.color}:${item.size}`}>
-                          {item.name}, {item.colorName}, {item.size} ×{' '}
-                          {item.quantity}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ))
-              ) : (
-                <p>Belum ada pesanan.</p>
-              )}
-            </section>
-          )}
+          <Link href="/admin/" className="btn btn-dark">
+            Dashboard Superadmin
+          </Link>
           <Logout />
         </>
+      ) : (
+        <AuthForm fromCart={params.from === 'cart'} />
       )}
     </main>
   )

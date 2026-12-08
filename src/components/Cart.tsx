@@ -10,12 +10,26 @@ import { money, number, salePrice } from '../price'
 import { itemKey, useStore } from '../state'
 import { ActionForm } from './CommerceForms'
 import Dialog from './Dialog'
+import { AddressFields } from './AddressFields'
+import type { SavedAddress, User } from '../server/api'
 
-export default function Cart({ signedIn }: { signedIn: boolean }) {
+export default function Cart({
+  user,
+  addresses = [],
+  balance = 0,
+}: {
+  user?: User
+  addresses?: SavedAddress[]
+  balance?: number
+}) {
   useLocale()
   const { state, updateQuantity, favorite, pending, error } = useStore()
   const checkout = useRef({ signature: '', id: '' })
   const [editing, setEditing] = useState(false)
+  const [addressID, setAddressID] = useState(
+    addresses.find((address) => address.default)?.id ?? addresses[0]?.id ?? '',
+  )
+  const [redeem, setRedeem] = useState(false)
   const router = useRouter()
   const lines = state.cart.map((item) => ({
     item,
@@ -25,6 +39,7 @@ export default function Cart({ signedIn }: { signedIn: boolean }) {
   }))
   const count = lines.reduce((sum, { item }) => sum + item.quantity, 0)
   const { subtotal, shipping, unavailable } = state
+  const points = redeem ? Math.min(balance, subtotal) : 0
 
   return (
     <main className="cart-page">
@@ -204,7 +219,7 @@ export default function Cart({ signedIn }: { signedIn: boolean }) {
               <span>{t('Total')}</span>
               <strong>{money(state.total)}</strong>
             </div>
-            {signedIn ? (
+            {user?.phone ? (
               <button
                 className="btn btn-dark full"
                 disabled={pending || unavailable}
@@ -213,86 +228,93 @@ export default function Cart({ signedIn }: { signedIn: boolean }) {
                 {t('Lanjut ke checkout')}
               </button>
             ) : (
-              <Link className="btn btn-dark full" href="/account/?from=cart">
-                Masuk untuk checkout
+              <Link
+                className="btn btn-dark full"
+                href={user ? '/account/?tab=profil' : '/account/?from=cart'}
+              >
+                {user ? 'Lengkapi nomor HP' : 'Masuk untuk checkout'}
               </Link>
             )}
             <p className="checkout-note">
-              <Info size={15} /> Pesanan dibuat untuk konfirmasi pembayaran
-              manual.
+              <Info size={15} /> Pindai QR setelah membuat pesanan, lalu kirim
+              konfirmasi pembayaran.
             </p>
           </aside>
         </div>
       )}
-      {editing && !unavailable && (
-        <Dialog title="Alamat pengiriman" onClose={() => setEditing(false)}>
+      {editing && !unavailable && user?.phone && (
+        <Dialog title="Checkout" onClose={() => setEditing(false)}>
           <ActionForm
             action="checkout"
-            label="Buat pesanan"
+            label="Lanjut ke pembayaran"
             payload={(form) => {
+              const address = addressID
+                ? undefined
+                : Object.fromEntries(
+                    [...form].filter(([key]) =>
+                      [
+                        'recipient',
+                        'phone',
+                        'city',
+                        'postcode',
+                        'street',
+                      ].includes(key),
+                    ),
+                  )
               const input = {
-                address: Object.fromEntries(form),
+                addressID,
+                address,
+                points,
                 items: state.cart,
-                total: state.total,
+                total: state.total - points,
               }
               const signature = JSON.stringify(input)
               if (checkout.current.signature !== signature)
                 checkout.current = { signature, id: crypto.randomUUID() }
               return { ...input, requestId: checkout.current.id }
             }}
-            after={() => {
+            after={(order) => {
               setEditing(false)
-              router.push('/account/')
+              router.push(`/account/?tab=pesanan&order=${order.id}`)
             }}
           >
-            <label>
-              Nama penerima
-              <input
-                name="recipient"
-                required
-                maxLength={100}
-                autoComplete="name"
-              />
-            </label>
-            <label>
-              Nomor telepon
-              <input
-                name="phone"
-                type="tel"
-                required
-                maxLength={24}
-                autoComplete="tel"
-              />
-            </label>
-            <label>
-              Kota dan provinsi
-              <input
-                name="city"
-                required
-                maxLength={100}
-                autoComplete="address-level2"
-              />
-            </label>
-            <label>
-              Kode pos
-              <input
-                name="postcode"
-                required
-                pattern="[0-9]{5}"
-                maxLength={5}
-                autoComplete="postal-code"
-              />
-            </label>
-            <label>
-              Alamat lengkap
-              <input
-                name="street"
-                required
-                minLength={10}
-                maxLength={300}
-                autoComplete="street-address"
-              />
-            </label>
+            {addresses.length > 0 && (
+              <label>
+                Alamat pengiriman
+                <select
+                  value={addressID}
+                  onChange={(event) => setAddressID(event.target.value)}
+                >
+                  {addresses.map((address) => (
+                    <option key={address.id} value={address.id}>
+                      {address.label} · {address.city}
+                      {address.default ? ' (utama)' : ''}
+                    </option>
+                  ))}
+                  <option value="">Masukkan alamat sekali pakai</option>
+                </select>
+              </label>
+            )}
+            {addressID ? (
+              <address>
+                {addresses.find((address) => address.id === addressID)?.street}
+              </address>
+            ) : (
+              <AddressFields phone={user.phone} name={user.name} />
+            )}
+            {balance > 0 && (
+              <label className="commerce-check">
+                <input
+                  type="checkbox"
+                  checked={redeem}
+                  onChange={(event) => setRedeem(event.target.checked)}
+                />{' '}
+                Pakai {number.format(Math.min(balance, subtotal))} poin
+              </label>
+            )}
+            <p>
+              <strong>Total pembayaran {money(state.total - points)}</strong>
+            </p>
           </ActionForm>
         </Dialog>
       )}

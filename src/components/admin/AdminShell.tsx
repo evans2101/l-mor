@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { ArrowUpRight, ChevronRight, Menu, X } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { Logout } from '../CommerceForms'
+import { PaymentAlerts } from './Payments'
 import { adminHref, navigation } from './navigation'
 
 export function AdminShell({
@@ -101,10 +102,13 @@ export function AdminShell({
             <ChevronRight size={14} />
             <span>{section.label}</span>
           </div>
-          <Link className="admin-button admin-button-subtle" href="/">
-            <span>Lihat toko</span>
-            <ArrowUpRight size={16} />
-          </Link>
+          <div className="admin-toolbar-actions">
+            <PaymentAlerts />
+            <Link className="admin-button admin-button-subtle" href="/">
+              <span>Lihat toko</span>
+              <ArrowUpRight size={16} />
+            </Link>
+          </div>
         </header>
         <main className="admin-main" id="admin-main" tabIndex={-1}>
           <a className="skip-link" href="#admin-main">

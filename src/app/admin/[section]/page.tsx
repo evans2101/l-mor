@@ -25,7 +25,7 @@ export default async function ModulePage({
   searchParams,
 }: {
   params: Promise<{ section: string }>
-  searchParams: Promise<{ from?: string; to?: string }>
+  searchParams: Promise<{ from?: string; to?: string; payment?: string }>
 }) {
   const user = await viewer()
   if (user?.role !== 'superadmin') return null
@@ -43,9 +43,29 @@ export default async function ModulePage({
     case 'inventaris':
       panel = <Catalog entries={await adminCatalog()} inventory />
       break
-    case 'pesanan':
-      panel = <Orders orders={await adminOrders()} />
+    case 'pesanan': {
+      const { payment } = await searchParams
+      const filter =
+        payment &&
+        [
+          'submitted',
+          'waiting',
+          'pending',
+          'confirmed',
+          'shipped',
+          'cancelled',
+        ].includes(payment)
+          ? payment
+          : 'all'
+      panel = (
+        <Orders
+          key={filter}
+          filter={filter}
+          orders={await adminOrders(filter === 'all' ? '' : filter)}
+        />
+      )
       break
+    }
     case 'kemitraan':
       panel = <Partners partners={await adminPartners()} />
       break
