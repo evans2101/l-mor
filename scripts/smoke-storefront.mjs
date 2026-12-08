@@ -117,7 +117,30 @@ assert.equal(
   (await post('login', { ...admin, otp: otp(env.LMOR_ADMIN_TOTP) })).role,
   'superadmin',
 )
-assert.match(await request('/admin/'), /Dashboard/)
+const dashboard = await request('/admin/')
+assert.match(dashboard, /Ringkasan operasional/)
+assert.match(dashboard, /aria-label="Modul superadmin"/)
+assert.doesNotMatch(dashboard, /id="primary-nav"/)
+for (const [section, marker] of [
+  ['katalog', 'Produk baru'],
+  ['inventaris', 'Kondisi stok'],
+  ['pesanan', order.id.slice(0, 8).toUpperCase()],
+  ['konten', 'Pengaturan storefront'],
+  ['kemitraan', 'Calon Mitra'],
+  ['audit', 'Cari aktivitas'],
+]) {
+  const module = await request(`/admin/${section}/`)
+  assert.ok(
+    module.includes(marker),
+    `Dashboard module did not render: ${section}`,
+  )
+  const link = module.match(
+    new RegExp(
+      `<a(?=[^>]*href="/admin/${section}/")(?=[^>]*aria-current="page")[^>]*>`,
+    ),
+  )
+  assert.ok(link, `Active sidebar link missing: ${section}`)
+}
 await post('partner-status', { id: application.id, status: 'approved' })
 assert.equal(
   (await get('admin-partners/')).find((p) => p.id === application.id).status,

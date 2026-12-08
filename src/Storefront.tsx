@@ -244,7 +244,17 @@ function Footer() {
   )
 }
 
-export default function Storefront({
+export default function Storefront(props: {
+  children: ReactNode
+  content: StoreContent | null
+}) {
+  const pathname = usePathname()
+  if (pathname === '/admin' || pathname.startsWith('/admin/'))
+    return props.children
+  return <PublicStorefront {...props} />
+}
+
+function PublicStorefront({
   children,
   content,
 }: {

@@ -2,11 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { sizes, type Product } from '../data'
-import type { Entry, Order, Audit, Partner } from '../server/api'
-import type { ContentDocument } from '../content'
-import { orderLabels } from '../shop'
-import { ActionForm, Logout } from './CommerceForms'
+import { sizes, type Product } from '../../data'
+import type { Entry } from '../../server/api'
+import { ActionForm } from '../CommerceForms'
 
 const empty: Product = {
   id: '',
@@ -22,9 +20,20 @@ const empty: Product = {
   description: '',
 }
 
-function ProductEditor({ entry, media }: { entry?: Entry; media: string[] }) {
+export function ProductEditor({
+  entry,
+  media,
+}: {
+  entry?: Entry
+  media: string[]
+}) {
   const product = entry?.product ?? empty
   const [colors, setColors] = useState(product.colors)
+  const [category, setCategory] = useState(product.category)
+  const types =
+    category === 'tops'
+      ? ['tee', 'shirt', 'hoodie', 'jacket']
+      : ['trousers', 'denim', 'cargo', 'shorts']
   function change(index: number, value: Partial<Product['colors'][number]>) {
     setColors((previous) =>
       previous.map((color, i) =>
@@ -91,25 +100,30 @@ function ProductEditor({ entry, media }: { entry?: Entry; media: string[] }) {
         </label>
         <label>
           Kategori
-          <select name="category" defaultValue={product.category}>
+          <select
+            name="category"
+            value={category}
+            onChange={(event) =>
+              setCategory(event.target.value as Product['category'])
+            }
+          >
             <option value="tops">Atasan</option>
             <option value="bottoms">Bawahan</option>
           </select>
         </label>
         <label>
           Tipe
-          <select name="type" defaultValue={product.type}>
-            {[
-              'tee',
-              'shirt',
-              'hoodie',
-              'jacket',
-              'trousers',
-              'denim',
-              'cargo',
-              'shorts',
-            ].map((t) => (
-              <option key={t}>{t}</option>
+          <select
+            key={category}
+            name="type"
+            defaultValue={
+              types.includes(product.type) ? product.type : types[0]
+            }
+          >
+            {types.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
             ))}
           </select>
         </label>
@@ -197,7 +211,7 @@ function ProductEditor({ entry, media }: { entry?: Entry; media: string[] }) {
   )
 }
 
-function StockEditor({ entry }: { entry: Entry }) {
+export function StockEditor({ entry }: { entry: Entry }) {
   const [color, setColor] = useState(0)
   const [size, setSize] = useState('M')
   const qty =
@@ -261,7 +275,7 @@ function StockEditor({ entry }: { entry: Entry }) {
   )
 }
 
-function Upload() {
+export function Upload() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const router = useRouter()
@@ -307,206 +321,5 @@ function Upload() {
       </button>
       {message && <p role="status">{message}</p>}
     </form>
-  )
-}
-
-export function CommerceAdmin({
-  entries,
-  media,
-  orders,
-  audit,
-  partners,
-  document,
-}: {
-  entries: Entry[]
-  media: string[]
-  orders: Order[]
-  audit: Audit[]
-  partners: Partner[]
-  document: ContentDocument
-}) {
-  const [tab, setTab] = useState('Katalog')
-  const [query, setQuery] = useState('')
-  return (
-    <>
-      <Logout />
-      <div className="commerce-actions">
-        {['Katalog', 'Stok', 'Pesanan', 'Konten', 'Kemitraan', 'Audit'].map(
-          (name) => (
-            <button
-              key={name}
-              type="button"
-              className={`btn ${tab === name ? 'btn-dark' : 'btn-outline'}`}
-              aria-pressed={tab === name}
-              onClick={() => setTab(name)}
-            >
-              {name}
-            </button>
-          ),
-        )}
-      </div>
-      <section className="commerce-section">
-        {tab === 'Katalog' && (
-          <>
-            <details className="commerce-panel">
-              <summary>Unggah foto</summary>
-              <Upload />
-            </details>
-            <details className="commerce-panel">
-              <summary>Produk baru</summary>
-              <ProductEditor media={media} />
-            </details>
-          </>
-        )}
-        {(tab === 'Katalog' || tab === 'Stok') && (
-          <>
-            <label className="commerce-form">
-              Cari produk
-              <input value={query} onChange={(e) => setQuery(e.target.value)} />
-            </label>
-            {entries
-              .filter((e) =>
-                e.product.name.toLowerCase().includes(query.toLowerCase()),
-              )
-              .map((e) => (
-                <details key={e.product.id} className="commerce-panel">
-                  <summary>
-                    {e.product.name} · {e.active ? 'Aktif' : 'Arsip'}
-                  </summary>
-                  {tab === 'Katalog' ? (
-                    <ProductEditor key={e.revision} entry={e} media={media} />
-                  ) : (
-                    <StockEditor entry={e} />
-                  )}
-                </details>
-              ))}
-          </>
-        )}
-        {tab === 'Pesanan' &&
-          (orders.length ? (
-            orders.map((o) => (
-              <details className="commerce-panel" key={o.id}>
-                <summary>
-                  {o.id.slice(0, 8)} · {orderLabels[o.status]}
-                </summary>
-                <p>
-                  {o.email} · {o.address.recipient} · {o.address.phone}
-                </p>
-                <p>
-                  {o.address.street}, {o.address.city}, {o.address.postcode}
-                </p>
-                <ul>
-                  {o.lines.map((line) => (
-                    <li key={`${line.id}:${line.color}:${line.size}`}>
-                      {line.name} · {line.colorName} · {line.size} ×{' '}
-                      {line.quantity}
-                    </li>
-                  ))}
-                </ul>
-                {(o.status === 'pending' || o.status === 'confirmed') && (
-                  <ActionForm
-                    key={o.status}
-                    action="order"
-                    label="Ubah status"
-                    payload={(form) => ({
-                      id: o.id,
-                      status: form.get('status'),
-                    })}
-                  >
-                    <label>
-                      Status
-                      <select name="status">
-                        {o.status === 'pending' ? (
-                          <option value="confirmed">Konfirmasi</option>
-                        ) : (
-                          <option value="shipped">Kirim</option>
-                        )}
-                        <option value="cancelled">Batalkan</option>
-                      </select>
-                    </label>
-                  </ActionForm>
-                )}
-              </details>
-            ))
-          ) : (
-            <p>Belum ada pesanan.</p>
-          ))}
-        {tab === 'Konten' && (
-          <div className="commerce-panel">
-            <ActionForm
-              key={document.revision}
-              action="admin-content"
-              label="Simpan konten"
-              payload={(form) => ({
-                revision: document.revision,
-                content: JSON.parse(String(form.get('content'))),
-              })}
-            >
-              <label>
-                Konten storefront (JSON)
-                <textarea
-                  name="content"
-                  rows={22}
-                  spellCheck={false}
-                  required
-                  defaultValue={JSON.stringify(document.content, null, 2)}
-                />
-              </label>
-            </ActionForm>
-          </div>
-        )}
-        {tab === 'Kemitraan' &&
-          (partners.length ? (
-            partners.map((p) => (
-              <details key={p.id} className="commerce-panel">
-                <summary>
-                  {p.name} · {p.program.slice(1)} ·{' '}
-                  {
-                    {
-                      pending: 'Menunggu',
-                      approved: 'Disetujui',
-                      rejected: 'Ditolak',
-                    }[p.status as 'pending' | 'approved' | 'rejected']
-                  }
-                </summary>
-                <p>
-                  {p.email} · {p.city}
-                </p>
-                <p>{p.channel}</p>
-                {p.status === 'pending' && (
-                  <ActionForm
-                    action="partner-status"
-                    label="Simpan keputusan"
-                    payload={(form) => ({
-                      id: p.id,
-                      status: form.get('status'),
-                    })}
-                  >
-                    <label>
-                      Keputusan
-                      <select name="status">
-                        <option value="approved">Setujui</option>
-                        <option value="rejected">Tolak</option>
-                      </select>
-                    </label>
-                  </ActionForm>
-                )}
-              </details>
-            ))
-          ) : (
-            <p>Belum ada pendaftaran.</p>
-          ))}
-        {tab === 'Audit' && (
-          <ul className="commerce-panel">
-            {audit.map((a) => (
-              <li key={a.id}>
-                {new Date(a.created).toISOString()} · {a.actor} · {a.action} ·{' '}
-                {a.target}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </>
   )
 }
